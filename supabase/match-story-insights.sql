@@ -78,6 +78,10 @@ create or replace function kafadengi_private.match_story_finish(p_id uuid) retur
 declare u uuid:=auth.uid();i public.kafa_invites%rowtype; result jsonb; summary jsonb;
 begin
  if u is null then raise exception 'Authentication required';end if;
+ -- Lock the invitation and recipient vote rows in the same transaction as the score and summary.
+ select * into i from public.kafa_invites where id=p_id for update;
+ if not found or i.revoked or i.owner_id=u or i.recipient_id is not null or i.expires_at<=now() then raise exception 'Invitation unavailable';end if;
+ perform 1 from public.secure_votes where voter_id=u and story_id=any(i.question_ids) order by story_id for share;
  result:=public.kafa_finish_invite(p_id);
  select * into i from public.kafa_invites where id=p_id and recipient_id=u and not revoked;
  if not found then raise exception 'Invitation unavailable';end if;
