@@ -384,7 +384,7 @@ function showMatchLink(id){if(!matchIdValid(id))return;matchShareId=id;me('match
 me('matchCreate').onclick=async()=>{if(!matchReady||matchBusy||myAnswerCount()<10)return;const epoch=matchEpoch;matchBusy=true;updateMatchUI();try{const data=await matchRPC('kafa_story_create_v2');if(epoch!==matchEpoch)return;showMatchLink(data.id);await refreshMatchHistory();}catch(e){if(epoch===matchEpoch)showToast(matchError(e));}finally{if(epoch===matchEpoch){matchBusy=false;updateMatchUI();}}};
 me('matchCopy').onclick=async()=>{try{await navigator.clipboard.writeText(me('matchLink').value);showToast('Davet bağlantısı kopyalandı.');}catch(e){me('matchLink').select();showToast('Bağlantıyı seçip kopyalayabilirsin.');}};
 me('matchSend').onclick=async()=>{const url=me('matchLink').value;if(!url)return;try{if(navigator.share)await navigator.share({title:'Kafadengi · Kafa uyumu',text:'Ne kadar kafadengiyiz? Aynı 10 ikilemi cevapla!',url});else await navigator.clipboard.writeText(url);}catch(e){if(e.name!=='AbortError')showToast('Bağlantıyı kopyala ve arkadaşına gönder.');}};
-me('matchQuestions').onclick=()=>{if(!matchInvite||matchInvite.owner)return;period='invite';feedPage=0;active='all';document.querySelectorAll('[data-period]').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});document.querySelectorAll('.filter').forEach(x=>{const selected=x.dataset.filter==='all';x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected));});openScreen('feedPanel');render();me('feedHeading').scrollIntoView({block:'start'});};
+me('matchQuestions').onclick=()=>{if(!matchInvite||matchInvite.owner)return;feed.dispatchEvent(new Event('quick-invite-start'));period='invite';feedPage=0;active='all';document.querySelectorAll('[data-period]').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});document.querySelectorAll('.filter').forEach(x=>{const selected=x.dataset.filter==='all';x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected));});openScreen('feedPanel');render();me('feedHeading').scrollIntoView({block:'start'});};
 me('matchBack').onclick=()=>openScreen('matchPanel');
 me('matchFinish').onclick=async()=>{if(!matchReady||matchBusy||matchAnswered()<10||!matchToken)return;const epoch=matchEpoch;matchBusy=true;updateMatchUI();try{const result=await matchRPC('kafa_story_finish',{p_id:matchToken});if(epoch!==matchEpoch)return;matchInvite=result;me('matchStatus').textContent='Uyum sonucunuz hazır.';showMatchResult(result);if(period==='invite'){period='today';feedPage=0;document.querySelectorAll('[data-period]').forEach(x=>{x.classList.toggle('active',x.dataset.period==='today');x.setAttribute('aria-pressed',String(x.dataset.period==='today'));});render();}}catch(e){if(epoch===matchEpoch)showToast(matchError(e));}finally{if(epoch===matchEpoch){matchBusy=false;updateMatchUI();}}};
 me('matchRefresh').onclick=()=>refreshMatchHistory().catch(e=>showToast(matchError(e)));
@@ -499,6 +499,7 @@ function sync(){
 }
 function move(delta){cancelAdvance();resetDrag();const list=cards(),i=list.findIndex(c=>c.id===selected),target=list[i+delta];if(!target)return;selected=target.id;sync();const heading=target.querySelector('.story-title');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}target.scrollIntoView({block:'start',behavior:'auto'});}
 toggle.addEventListener('click',()=>{cancelAdvance();resetDrag();enabled=!enabled;selected=null;toggle.setAttribute('aria-pressed',String(enabled));toggle.textContent=enabled?'Tüm sorulara dön':'Hızlı Keşfet';actions.hidden=!enabled;sync();});
+feed.addEventListener('quick-invite-start',()=>{cancelAdvance();resetDrag();selected=null;if(touchMode.matches){enabled=true;toggle.setAttribute('aria-pressed','true');toggle.textContent='Tüm sorulara dön';actions.hidden=false;}});
 prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
 new MutationObserver(sync).observe(feed,{childList:true});
 if(enabled){toggle.setAttribute('aria-pressed','true');toggle.textContent='Tüm sorulara dön';actions.hidden=false;sync();}
@@ -523,10 +524,10 @@ feed.addEventListener('quick-vote-saved',e=>{
   if(i>=0&&i<list.length-1){move(1);return;}
   const pageNext=document.getElementById('nextPage');
   if(pageNext&&!pageNext.disabled){cancelAdvance();selected=null;pageNext.click();sync();const target=cards().find(c=>c.id===selected);if(target)target.scrollIntoView({block:'start',behavior:'auto'});}
-  else{status.textContent='Bu bölüm tamamlandı. İstersen önceki ikilemlere dönebilirsin.';}
+  else{status.textContent=period==='invite'?'Ortak ikilemler tamamlandı. Uyumunu hesaplayabilirsin.':'Bu bölüm tamamlandı. İstersen önceki ikilemlere dönebilirsin.';if(period==='invite')document.getElementById('matchFeedAction')?.scrollIntoView({block:'center',behavior:'auto'});}
  },1800);
 });
-feed.addEventListener('pointerdown',e=>{if(e.target.closest('.vote,[data-share],textarea'))cancelAdvance();},true);
+feed.addEventListener('pointerdown',e=>{if(e.isTrusted&&performance.now()>=suppressTapUntil&&e.target.closest('.vote,[data-share],textarea'))cancelAdvance();},true);
 bar.addEventListener('pointerdown',()=>cancelAdvance(),true);
 function swipeChoice(dx,dy){return Math.abs(dx)>=65&&Math.abs(dx)>Math.abs(dy)*1.5?(dx<0?0:1):null;}
 function resetDrag(){
@@ -572,7 +573,7 @@ document.addEventListener('touchend',e=>{
  suppressTapUntil=performance.now()+450;
  if(choice===null)return;
  const button=g.card.querySelector('.vote[data-v="'+choice+'"]');
- if(button&&!button.disabled)button.click();
+ if(button&&!button.disabled){cancelAdvance();button.click();}
 },{passive:false,capture:true});
 })();
 </script>
@@ -585,4 +586,5 @@ document.addEventListener('touchend',e=>{
 <!-- Development log 2026-12-09: Show actual community result labels in a centered 1.8-second preview after successful vote in quick mode. Inline JS compilation passed; device test pending. -->
 <!-- Development log 2026-12-09: Restrict quick discovery controls to coarse non-hover primary input; desktop retains list. Inline JS compilation passed; device test pending. -->
 <!-- Development log 2026-12-09: Separate result labels from percentages, remove overlay immediately on cancellation, and require visible saved results before scheduling advance. Inline JS and isolated cancellation/label tests passed; real device pending. -->
+<!-- Development log 2026-12-09: Re-enable touch quick mode on invitation entry, reset selection, guard against delayed synthetic pointer cancellation, and expose completion action. Direction mapping and inline syntax tested; physical Safari pending. -->
 </body></html>
