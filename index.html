@@ -574,7 +574,7 @@ function openScreen(id,{historyEntry=true,scroll=true,focus=historyEntry}={}){
  if(id==='regionPanel'&&regionConfig?.opted_in)refreshRegion();
  if(id==='discoveryPanel'&&discoveryConfig?.active)refreshDiscovery();
 }
-function goToStory(id){const all=choosePeriod(cases,'all',publicationDay()).filtered;const idx=all.findIndex(c=>c.id===id);if(idx<0)return false;period='all';active='all';feedPage=Math.floor(idx/PAGE_SIZE);document.querySelectorAll('[data-period]').forEach(x=>{x.classList.toggle('active',x.dataset.period==='all');x.setAttribute('aria-pressed',String(x.dataset.period==='all'));});document.querySelectorAll('.filter').forEach(x=>{const selected=x.dataset.filter==='all';x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected));});openScreen('feedPanel',{historyEntry:false,scroll:false});render();requestAnimationFrame(()=>me('ikilem-'+id)?.scrollIntoView({block:'start',behavior:'auto'}));return true;}
+function goToStory(id){const all=choosePeriod(cases,'all',publicationDay()).filtered;const idx=all.findIndex(c=>c.id===id);if(idx<0)return false;period='all';active='all';feedPage=Math.floor(idx/PAGE_SIZE);document.querySelectorAll('[data-period]').forEach(x=>{x.classList.toggle('active',x.dataset.period==='all');x.setAttribute('aria-pressed',String(x.dataset.period==='all'));});document.querySelectorAll('.filter').forEach(x=>{const selected=x.dataset.filter==='all';x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected));});openScreen('feedPanel',{historyEntry:false,scroll:false});feed.dataset.requestedStory='ikilem-'+id;render();feed.dispatchEvent(new Event('quick-story-requested'));requestAnimationFrame(()=>me('ikilem-'+id)?.scrollIntoView({block:'start',behavior:'auto'}));return true;}
 function routeScreen(){const hash=location.hash.slice(1);const question=hash.match(/^ikilem-(\d+)$/);if(question&&goToStory(Number(question[1])))return;const params=new URLSearchParams(hash);const v=params.get('view');const dest=screenIds.includes(v)?v:params.has('uyum')?'matchPanel':screenIds.includes(hash)?hash:['feed','filters','periods'].includes(hash)?'feedPanel':'feedPanel';openScreen(dest,{historyEntry:false,scroll:false});}
 document.querySelectorAll('[data-screen]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openScreen(a.dataset.screen);}));
 document.querySelectorAll('a[href="#feed"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openScreen('feedPanel');me('feedHeading').scrollIntoView({block:'start'});}));
@@ -630,6 +630,7 @@ function cancelAdvance(){clearTimeout(advanceTimer);advanceTimer=null;generation
 const cards=()=>Array.from(feed.querySelectorAll('article.case'));
 function sync(){
  const list=cards();
+ const requested=feed.dataset.requestedStory;if(requested&&list.some(c=>c.id===requested)){selected=requested;delete feed.dataset.requestedStory;}
  if(!enabled){feed.classList.remove('quick-feed');list.forEach(c=>c.classList.remove('quick-current'));return;}
  feed.classList.add('quick-feed');
  let index=list.findIndex(c=>c.id===selected);
@@ -642,6 +643,7 @@ function sync(){
 function move(delta){cancelAdvance();resetDrag();const list=cards(),i=list.findIndex(c=>c.id===selected),target=list[i+delta];if(!target)return;selected=target.id;sync();const heading=target.querySelector('.story-title');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}target.scrollIntoView({block:'start',behavior:'auto'});}
 toggle.addEventListener('click',()=>{cancelAdvance();resetDrag();enabled=!enabled;selected=null;toggle.setAttribute('aria-pressed',String(enabled));toggle.textContent=enabled?'Tüm sorulara dön':'Hızlı Keşfet';actions.hidden=!enabled;sync();});
 feed.addEventListener('quick-invite-start',()=>{cancelAdvance();resetDrag();selected=null;if(touchMode.matches){enabled=true;toggle.setAttribute('aria-pressed','true');toggle.textContent='Tüm sorulara dön';actions.hidden=false;}});
+feed.addEventListener('quick-story-requested',()=>{cancelAdvance();resetDrag();sync();});
 prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
 new MutationObserver(sync).observe(feed,{childList:true});
 if(enabled){toggle.setAttribute('aria-pressed','true');toggle.textContent='Tüm sorulara dön';actions.hidden=false;sync();}
