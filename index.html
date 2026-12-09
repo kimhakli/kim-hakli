@@ -464,4 +464,39 @@ document.getElementById('accountLogout').onclick=async()=>{const x=await db.auth
 db.auth.onAuthStateChange((event,session)=>{authPromise=null;if(event==='PASSWORD_RECOVERY'&&session&&!session.user.is_anonymous)showRecovery();if(event==='SIGNED_OUT')recoveryMode=false;});
 accountUI();
 </script><!-- Development log 2026-12-09: Move keyboard focus to destination heading on user navigation and browser back/forward; preserve background refresh focus. JS syntax and mocked navigation checks passed; real browser/device not tested. No database changes. -->
+<style>
+.quick-controls{margin:12px 0 18px}.quick-controls button{min-height:44px;padding:8px 14px;border:1px solid #6b507e;border-radius:12px;background:#fff;color:#302039;font-weight:700}.quick-controls button[aria-pressed="true"]{background:#302039;color:#fff}.quick-controls button:disabled{opacity:.5;cursor:default}.quick-controls p{font-size:14px;color:#594568;margin:8px 0}.quick-feed>.day-heading,.quick-feed>.case:not(.quick-current){display:none}.quick-feed .quick-current{touch-action:pan-y pinch-zoom}.quick-feed [data-next-question]{display:none}
+</style>
+<script>
+/* Development log 2026-12-09: Optional quick discovery mode, using existing vote buttons and results. No database changes. Gesture thresholds checked; real browser/device not tested. */
+(()=>{
+const feed=document.getElementById('feed'), info=document.getElementById('periodInfo');
+const bar=document.createElement('div');
+bar.className='quick-controls';
+bar.innerHTML='<button type="button" aria-pressed="false" id="quickToggle">Hızlı Keşfet</button><div id="quickActions" hidden><p>Hikâye üzerinde sola kaydır: A tarafı · Sağa kaydır: B tarafı. Düğmeleri de kullanabilirsin.</p><button type="button" id="quickPrev">← Önceki ikilem</button> <button type="button" id="quickNext">Sonraki / Geç →</button><p id="quickStatus" role="status"></p></div>';
+info.before(bar);
+const toggle=bar.querySelector('#quickToggle'), actions=bar.querySelector('#quickActions'), prev=bar.querySelector('#quickPrev'), next=bar.querySelector('#quickNext'), status=bar.querySelector('#quickStatus');
+let enabled=false, selected=null, gesture=null;
+const cards=()=>Array.from(feed.querySelectorAll('article.case'));
+function sync(){
+ const list=cards();
+ if(!enabled){feed.classList.remove('quick-feed');list.forEach(c=>c.classList.remove('quick-current'));return;}
+ feed.classList.add('quick-feed');
+ let index=list.findIndex(c=>c.id===selected);
+ if(index<0){index=list.findIndex(c=>!c.querySelector('.results.visible'));if(index<0)index=0;}
+ selected=list[index]?.id||null;
+ list.forEach(c=>c.classList.toggle('quick-current',c.id===selected));
+ prev.disabled=index<=0;next.disabled=!list.length||index>=list.length-1;
+ status.textContent=list.length?'Bu sayfada '+(index+1)+' / '+list.length:'Bu sayfada ikilem yok.';
+}
+function move(delta){const list=cards(),i=list.findIndex(c=>c.id===selected),target=list[i+delta];if(!target)return;selected=target.id;sync();const heading=target.querySelector('.story-title');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}target.scrollIntoView({block:'start',behavior:'auto'});}
+toggle.addEventListener('click',()=>{enabled=!enabled;selected=null;gesture=null;toggle.setAttribute('aria-pressed',String(enabled));toggle.textContent=enabled?'Tüm sorulara dön':'Hızlı Keşfet';actions.hidden=!enabled;sync();});
+prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
+new MutationObserver(sync).observe(feed,{childList:true});
+function swipeChoice(dx,dy){return Math.abs(dx)>=85&&Math.abs(dx)>Math.abs(dy)*1.7?(dx<0?0:1):null;}
+feed.addEventListener('pointerdown',e=>{gesture=null;if(!enabled||e.pointerType!=='touch'||!e.isPrimary||e.target.closest('button,a,input,textarea,select,label'))return;const card=e.target.closest('.case.quick-current');if(!card||card.querySelector('.results.visible'))return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,card};});
+feed.addEventListener('pointercancel',()=>{gesture=null;});
+feed.addEventListener('pointerup',e=>{const g=gesture;gesture=null;if(!enabled||!g||g.id!==e.pointerId||!g.card.isConnected||g.card.id!==selected)return;const choice=swipeChoice(e.clientX-g.x,e.clientY-g.y);if(choice===null)return;const button=g.card.querySelector('.vote[data-v="'+choice+'"]');if(button&&!button.disabled)button.click();});
+})();
+</script>
 </body></html>
