@@ -516,52 +516,54 @@ feed.addEventListener('quick-vote-saved',e=>{
 });
 feed.addEventListener('pointerdown',e=>{if(e.target.closest('.vote,[data-share],textarea'))cancelAdvance();},true);
 bar.addEventListener('pointerdown',()=>cancelAdvance(),true);
-function swipeChoice(dx,dy){return Math.abs(dx)>=85&&Math.abs(dx)>Math.abs(dy)*1.7?(dx<0?0:1):null;}
+function swipeChoice(dx,dy){return Math.abs(dx)>=65&&Math.abs(dx)>Math.abs(dy)*1.5?(dx<0?0:1):null;}
 function resetDrag(){
  const g=gesture;gesture=null;if(!g)return;
  g.card.classList.remove('quick-dragging','quick-left','quick-right');
  g.card.style.removeProperty('--quick-x');g.card.style.removeProperty('--quick-angle');
- if(g.card.hasPointerCapture?.(g.id))g.card.releasePointerCapture(g.id);
+ 
 }
-feed.addEventListener('pointerdown',e=>{
- if(!e.isPrimary){resetDrag();return;}
+feed.addEventListener('touchstart',e=>{
  resetDrag();
- if(!enabled||e.pointerType!=='touch'||e.target.closest('a,input,textarea,select,label,button:not(.side.vote)'))return;
+ if(!enabled||e.touches.length!==1||e.target.closest('a,input,textarea,select,label,button:not(.side.vote)'))return;
  const card=e.target.closest('.case.quick-current');
- if(!card||card.querySelector('.results.visible')||card.querySelector('.vote:disabled'))return;
- gesture={id:e.pointerId,x:e.clientX,y:e.clientY,card,axis:null};
- // Preserve native tap on answer buttons; capture only after horizontal intent.
-});
-feed.addEventListener('pointermove',e=>{
- const g=gesture;if(!g||g.id!==e.pointerId)return;
- if(!enabled||!g.card.isConnected||g.card.id!==selected){resetDrag();return;}
- const dx=e.clientX-g.x,dy=e.clientY-g.y;
- if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>=12)g.axis=Math.abs(dx)>Math.abs(dy)*1.7?'x':'y';
+ if(!card||card.querySelector('.vote:disabled'))return;
+ const t=e.changedTouches[0];
+ gesture={id:t.identifier,x:t.clientX,y:t.clientY,card,axis:null};
+},{passive:true});
+feed.addEventListener('touchmove',e=>{
+ const g=gesture;if(!g)return;
+ if(e.touches.length!==1||!enabled||!g.card.isConnected||g.card.id!==selected){resetDrag();return;}
+ const t=Array.from(e.touches).find(t=>t.identifier===g.id);if(!t)return;
+ const dx=t.clientX-g.x,dy=t.clientY-g.y;
+ if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>=10)g.axis=Math.abs(dx)>Math.abs(dy)*1.5?'x':'y';
  if(g.axis==='y'){resetDrag();return;}
  if(g.axis!=='x')return;
- if(!g.card.hasPointerCapture(e.pointerId))g.card.setPointerCapture(e.pointerId);
+ if(e.cancelable)e.preventDefault();
  const x=Math.max(-120,Math.min(120,dx*.65));
  g.card.classList.add('quick-dragging');
  g.card.style.setProperty('--quick-x',x+'px');
  g.card.style.setProperty('--quick-angle',(x/24)+'deg');
  g.card.classList.toggle('quick-left',dx<-12);
  g.card.classList.toggle('quick-right',dx>12);
-});
-feed.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)resetDrag();});
-feed.addEventListener('lostpointercapture',e=>{if(gesture?.id===e.pointerId)resetDrag();});
-feed.addEventListener('pointerup',e=>{
- const g=gesture;if(!g||g.id!==e.pointerId)return;
+},{passive:false});
+feed.addEventListener('touchcancel',resetDrag,{passive:true});
+feed.addEventListener('touchend',e=>{
+ const g=gesture;if(!g)return;
+ const t=Array.from(e.changedTouches).find(t=>t.identifier===g.id);if(!t)return;
  resetDrag();
  if(!enabled||!g.card.isConnected||g.card.id!==selected||g.axis!=='x')return;
+ if(e.cancelable)e.preventDefault();
  suppressTapUntil=performance.now()+450;
- const choice=swipeChoice(e.clientX-g.x,e.clientY-g.y);
+ const choice=swipeChoice(t.clientX-g.x,t.clientY-g.y);
  if(choice===null)return;
  const button=g.card.querySelector('.vote[data-v="'+choice+'"]');
  if(button&&!button.disabled)button.click();
-});
+},{passive:false});
 })();
 </script>
 <!-- Development log 2026-12-09: Quick discovery drag feedback, directional highlighting, pointer capture/cancellation and reduced motion support. Gesture logic checked; full JS syntax and real browser/device tests pending. No database changes. -->
 <!-- Development log 2026-12-09: Visible swipe cue and successful-save-only auto advance with 1100ms result preview; list mode unchanged. Browser testing pending. -->
 <!-- Development log 2026-12-09: Allow swipe starting on answer buttons; defer capture until horizontal intent, suppress accidental native click, synchronize rendered card before auto advance and avoid cancellation by incidental story touches. Device retest pending. -->
+<!-- Development log 2026-12-09: Replace pointer capture with native touch gesture handling for mobile compatibility; permit swiping previously answered cards as existing vote controls permit edits. Preserve vertical scroll and taps. Device verification pending. -->
 </body></html>
