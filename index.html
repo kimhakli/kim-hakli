@@ -465,7 +465,7 @@ db.auth.onAuthStateChange((event,session)=>{authPromise=null;if(event==='PASSWOR
 accountUI();
 </script><!-- Development log 2026-12-09: Move keyboard focus to destination heading on user navigation and browser back/forward; preserve background refresh focus. JS syntax and mocked navigation checks passed; real browser/device not tested. No database changes. -->
 <style>
-.quick-controls{margin:12px 0 18px}.quick-controls button{min-height:44px;padding:8px 14px;border:1px solid #6b507e;border-radius:12px;background:#fff;color:#302039;font-weight:700}.quick-controls button[aria-pressed="true"]{background:#302039;color:#fff}.quick-controls button:disabled{opacity:.5;cursor:default}.quick-controls p{font-size:14px;color:#594568;margin:8px 0}.quick-feed>.day-heading,.quick-feed>.case:not(.quick-current){display:none}.quick-feed .quick-current{touch-action:pan-y pinch-zoom}.quick-feed [data-next-question]{display:none}
+.quick-controls{margin:12px 0 18px}.quick-controls button{min-height:44px;padding:8px 14px;border:1px solid #6b507e;border-radius:12px;background:#fff;color:#302039;font-weight:700}.quick-controls button[aria-pressed="true"]{background:#302039;color:#fff}.quick-controls button:disabled{opacity:.5;cursor:default}.quick-controls p{font-size:14px;color:#594568;margin:8px 0}.quick-feed>.day-heading,.quick-feed>.case:not(.quick-current){display:none}.quick-feed .quick-current{touch-action:pan-y pinch-zoom}.quick-feed .side.vote{touch-action:pan-y pinch-zoom}.quick-feed [data-next-question]{display:none}
 .quick-hint{display:none}.quick-feed .quick-current:not(:has(.results.visible)) .quick-hint{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 8px;margin:12px 0;border:1px dashed #7954a8;border-radius:12px;background:#f5efff;color:#302039;font-size:13px;font-weight:800}.quick-hand{animation:quick-nudge 1s ease-in-out 2}@keyframes quick-nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}@media(prefers-reduced-motion:reduce){.quick-hand{animation:none}}
 .quick-feed .quick-current{transition:transform 180ms ease-out;transform:translateX(var(--quick-x,0px)) rotate(var(--quick-angle,0deg));transform-origin:center 30%}.quick-feed .quick-dragging{transition:none;will-change:transform}.quick-feed .quick-left [data-v="0"]{outline:3px solid #b95749;outline-offset:3px;background:#ffded6;color:#302039}.quick-feed .quick-right [data-v="1"]{outline:3px solid #7954a8;outline-offset:3px;background:#e4d6fa;color:#302039}@media(prefers-reduced-motion:reduce){.quick-feed .quick-current{transform:none;transition:none}}
 
@@ -479,7 +479,8 @@ bar.className='quick-controls';
 bar.innerHTML='<button type="button" aria-pressed="false" id="quickToggle">Hızlı Keşfet</button><div id="quickActions" hidden><p>Hikâye üzerinde sola kaydır: A tarafı · Sağa kaydır: B tarafı. Düğmeleri de kullanabilirsin.</p><button type="button" id="quickPrev">← Önceki ikilem</button> <button type="button" id="quickNext">Sonraki / Geç →</button><p id="quickStatus" role="status"></p></div>';
 info.before(bar);
 const toggle=bar.querySelector('#quickToggle'), actions=bar.querySelector('#quickActions'), prev=bar.querySelector('#quickPrev'), next=bar.querySelector('#quickNext'), status=bar.querySelector('#quickStatus');
-let enabled=false, selected=null, gesture=null, advanceTimer=null, generation=0;
+let enabled=false, selected=null, gesture=null, advanceTimer=null, generation=0, suppressTapUntil=0;
+feed.addEventListener('click',e=>{if(e.isTrusted&&performance.now()<suppressTapUntil&&e.target.closest('.side.vote')){e.preventDefault();e.stopImmediatePropagation();}},true);
 function cancelAdvance(){clearTimeout(advanceTimer);advanceTimer=null;generation++;}
 const cards=()=>Array.from(feed.querySelectorAll('article.case'));
 function sync(){
@@ -499,13 +500,13 @@ prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>mo
 new MutationObserver(sync).observe(feed,{childList:true});
 feed.addEventListener('quick-vote-saved',e=>{
  if(!enabled||selected!==e.detail.id)return;
- cancelAdvance();const token=generation,id=selected;
+ sync();cancelAdvance();const token=generation,id=selected;
  const card=cards().find(c=>c.id===id);
  if(!card)return;
  const result=card.querySelector('.results.visible');
  if(result){const values=Array.from(result.querySelectorAll('.result-label')).slice(0,2).map(x=>x.textContent.trim());status.textContent='Oy kaydedildi · '+values.join(' · ');}
  advanceTimer=setTimeout(()=>{
-  if(!enabled||generation!==token||selected!==id||!document.getElementById(id)?.getClientRects().length)return;
+  if(!enabled||generation!==token||selected!==id||!document.getElementById(id)?.querySelector('.results.visible'))return;
   const list=cards(),i=list.findIndex(c=>c.id===id);
   if(i>=0&&i<list.length-1){move(1);return;}
   const pageNext=document.getElementById('nextPage');
@@ -513,7 +514,7 @@ feed.addEventListener('quick-vote-saved',e=>{
   else{status.textContent='Bu bölüm tamamlandı. İstersen önceki ikilemlere dönebilirsin.';}
  },1100);
 });
-feed.addEventListener('pointerdown',()=>cancelAdvance(),true);
+feed.addEventListener('pointerdown',e=>{if(e.target.closest('.vote,[data-share],textarea'))cancelAdvance();},true);
 bar.addEventListener('pointerdown',()=>cancelAdvance(),true);
 function swipeChoice(dx,dy){return Math.abs(dx)>=85&&Math.abs(dx)>Math.abs(dy)*1.7?(dx<0?0:1):null;}
 function resetDrag(){
@@ -525,11 +526,11 @@ function resetDrag(){
 feed.addEventListener('pointerdown',e=>{
  if(!e.isPrimary){resetDrag();return;}
  resetDrag();
- if(!enabled||e.pointerType!=='touch'||e.target.closest('button,a,input,textarea,select,label'))return;
+ if(!enabled||e.pointerType!=='touch'||e.target.closest('a,input,textarea,select,label,button:not(.side.vote)'))return;
  const card=e.target.closest('.case.quick-current');
  if(!card||card.querySelector('.results.visible')||card.querySelector('.vote:disabled'))return;
  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,card,axis:null};
- card.setPointerCapture(e.pointerId);
+ // Preserve native tap on answer buttons; capture only after horizontal intent.
 });
 feed.addEventListener('pointermove',e=>{
  const g=gesture;if(!g||g.id!==e.pointerId)return;
@@ -538,6 +539,7 @@ feed.addEventListener('pointermove',e=>{
  if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>=12)g.axis=Math.abs(dx)>Math.abs(dy)*1.7?'x':'y';
  if(g.axis==='y'){resetDrag();return;}
  if(g.axis!=='x')return;
+ if(!g.card.hasPointerCapture(e.pointerId))g.card.setPointerCapture(e.pointerId);
  const x=Math.max(-120,Math.min(120,dx*.65));
  g.card.classList.add('quick-dragging');
  g.card.style.setProperty('--quick-x',x+'px');
@@ -551,6 +553,7 @@ feed.addEventListener('pointerup',e=>{
  const g=gesture;if(!g||g.id!==e.pointerId)return;
  resetDrag();
  if(!enabled||!g.card.isConnected||g.card.id!==selected||g.axis!=='x')return;
+ suppressTapUntil=performance.now()+450;
  const choice=swipeChoice(e.clientX-g.x,e.clientY-g.y);
  if(choice===null)return;
  const button=g.card.querySelector('.vote[data-v="'+choice+'"]');
@@ -560,4 +563,5 @@ feed.addEventListener('pointerup',e=>{
 </script>
 <!-- Development log 2026-12-09: Quick discovery drag feedback, directional highlighting, pointer capture/cancellation and reduced motion support. Gesture logic checked; full JS syntax and real browser/device tests pending. No database changes. -->
 <!-- Development log 2026-12-09: Visible swipe cue and successful-save-only auto advance with 1100ms result preview; list mode unchanged. Browser testing pending. -->
+<!-- Development log 2026-12-09: Allow swipe starting on answer buttons; defer capture until horizontal intent, suppress accidental native click, synchronize rendered card before auto advance and avoid cancellation by incidental story touches. Device retest pending. -->
 </body></html>
