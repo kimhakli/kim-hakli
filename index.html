@@ -466,6 +466,8 @@ accountUI();
 </script><!-- Development log 2026-12-09: Move keyboard focus to destination heading on user navigation and browser back/forward; preserve background refresh focus. JS syntax and mocked navigation checks passed; real browser/device not tested. No database changes. -->
 <style>
 .quick-controls{margin:12px 0 18px}.quick-controls button{min-height:44px;padding:8px 14px;border:1px solid #6b507e;border-radius:12px;background:#fff;color:#302039;font-weight:700}.quick-controls button[aria-pressed="true"]{background:#302039;color:#fff}.quick-controls button:disabled{opacity:.5;cursor:default}.quick-controls p{font-size:14px;color:#594568;margin:8px 0}.quick-feed>.day-heading,.quick-feed>.case:not(.quick-current){display:none}.quick-feed .quick-current{touch-action:pan-y pinch-zoom}.quick-feed [data-next-question]{display:none}
+.quick-feed .quick-current{transition:transform 180ms ease-out;transform:translateX(var(--quick-x,0px)) rotate(var(--quick-angle,0deg));transform-origin:center 30%}.quick-feed .quick-dragging{transition:none;will-change:transform}.quick-feed .quick-left [data-v="0"]{outline:3px solid #b95749;outline-offset:3px;background:#ffded6;color:#302039}.quick-feed .quick-right [data-v="1"]{outline:3px solid #7954a8;outline-offset:3px;background:#e4d6fa;color:#302039}@media(prefers-reduced-motion:reduce){.quick-feed .quick-current{transform:none;transition:none}}
+
 </style>
 <script>
 /* Development log 2026-12-09: Optional quick discovery mode, using existing vote buttons and results. No database changes. Gesture thresholds checked; real browser/device not tested. */
@@ -489,14 +491,52 @@ function sync(){
  prev.disabled=index<=0;next.disabled=!list.length||index>=list.length-1;
  status.textContent=list.length?'Bu sayfada '+(index+1)+' / '+list.length:'Bu sayfada ikilem yok.';
 }
-function move(delta){const list=cards(),i=list.findIndex(c=>c.id===selected),target=list[i+delta];if(!target)return;selected=target.id;sync();const heading=target.querySelector('.story-title');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}target.scrollIntoView({block:'start',behavior:'auto'});}
-toggle.addEventListener('click',()=>{enabled=!enabled;selected=null;gesture=null;toggle.setAttribute('aria-pressed',String(enabled));toggle.textContent=enabled?'Tüm sorulara dön':'Hızlı Keşfet';actions.hidden=!enabled;sync();});
+function move(delta){resetDrag();const list=cards(),i=list.findIndex(c=>c.id===selected),target=list[i+delta];if(!target)return;selected=target.id;sync();const heading=target.querySelector('.story-title');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}target.scrollIntoView({block:'start',behavior:'auto'});}
+toggle.addEventListener('click',()=>{resetDrag();enabled=!enabled;selected=null;toggle.setAttribute('aria-pressed',String(enabled));toggle.textContent=enabled?'Tüm sorulara dön':'Hızlı Keşfet';actions.hidden=!enabled;sync();});
 prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
 new MutationObserver(sync).observe(feed,{childList:true});
 function swipeChoice(dx,dy){return Math.abs(dx)>=85&&Math.abs(dx)>Math.abs(dy)*1.7?(dx<0?0:1):null;}
-feed.addEventListener('pointerdown',e=>{gesture=null;if(!enabled||e.pointerType!=='touch'||!e.isPrimary||e.target.closest('button,a,input,textarea,select,label'))return;const card=e.target.closest('.case.quick-current');if(!card||card.querySelector('.results.visible'))return;gesture={id:e.pointerId,x:e.clientX,y:e.clientY,card};});
-feed.addEventListener('pointercancel',()=>{gesture=null;});
-feed.addEventListener('pointerup',e=>{const g=gesture;gesture=null;if(!enabled||!g||g.id!==e.pointerId||!g.card.isConnected||g.card.id!==selected)return;const choice=swipeChoice(e.clientX-g.x,e.clientY-g.y);if(choice===null)return;const button=g.card.querySelector('.vote[data-v="'+choice+'"]');if(button&&!button.disabled)button.click();});
+function resetDrag(){
+ const g=gesture;gesture=null;if(!g)return;
+ g.card.classList.remove('quick-dragging','quick-left','quick-right');
+ g.card.style.removeProperty('--quick-x');g.card.style.removeProperty('--quick-angle');
+ if(g.card.hasPointerCapture?.(g.id))g.card.releasePointerCapture(g.id);
+}
+feed.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary){resetDrag();return;}
+ resetDrag();
+ if(!enabled||e.pointerType!=='touch'||e.target.closest('button,a,input,textarea,select,label'))return;
+ const card=e.target.closest('.case.quick-current');
+ if(!card||card.querySelector('.results.visible')||card.querySelector('.vote:disabled'))return;
+ gesture={id:e.pointerId,x:e.clientX,y:e.clientY,card,axis:null};
+ card.setPointerCapture(e.pointerId);
+});
+feed.addEventListener('pointermove',e=>{
+ const g=gesture;if(!g||g.id!==e.pointerId)return;
+ if(!enabled||!g.card.isConnected||g.card.id!==selected){resetDrag();return;}
+ const dx=e.clientX-g.x,dy=e.clientY-g.y;
+ if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>=12)g.axis=Math.abs(dx)>Math.abs(dy)*1.7?'x':'y';
+ if(g.axis==='y'){resetDrag();return;}
+ if(g.axis!=='x')return;
+ const x=Math.max(-120,Math.min(120,dx*.65));
+ g.card.classList.add('quick-dragging');
+ g.card.style.setProperty('--quick-x',x+'px');
+ g.card.style.setProperty('--quick-angle',(x/24)+'deg');
+ g.card.classList.toggle('quick-left',dx<-12);
+ g.card.classList.toggle('quick-right',dx>12);
+});
+feed.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId)resetDrag();});
+feed.addEventListener('lostpointercapture',e=>{if(gesture?.id===e.pointerId)resetDrag();});
+feed.addEventListener('pointerup',e=>{
+ const g=gesture;if(!g||g.id!==e.pointerId)return;
+ resetDrag();
+ if(!enabled||!g.card.isConnected||g.card.id!==selected||g.axis!=='x')return;
+ const choice=swipeChoice(e.clientX-g.x,e.clientY-g.y);
+ if(choice===null)return;
+ const button=g.card.querySelector('.vote[data-v="'+choice+'"]');
+ if(button&&!button.disabled)button.click();
+});
 })();
 </script>
+<!-- Development log 2026-12-09: Quick discovery drag feedback, directional highlighting, pointer capture/cancellation and reduced motion support. Gesture logic checked; full JS syntax and real browser/device tests pending. No database changes. -->
 </body></html>
