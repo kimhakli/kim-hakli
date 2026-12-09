@@ -466,7 +466,7 @@ accountUI();
 </script><!-- Development log 2026-12-09: Move keyboard focus to destination heading on user navigation and browser back/forward; preserve background refresh focus. JS syntax and mocked navigation checks passed; real browser/device not tested. No database changes. -->
 <style>
 .quick-controls{margin:12px 0 18px}.quick-controls button{min-height:44px;padding:8px 14px;border:1px solid #6b507e;border-radius:12px;background:#fff;color:#302039;font-weight:700}.quick-controls button[aria-pressed="true"]{background:#302039;color:#fff}.quick-controls button:disabled{opacity:.5;cursor:default}.quick-controls p{font-size:14px;color:#594568;margin:8px 0}.quick-feed>.day-heading,.quick-feed>.case:not(.quick-current){display:none}.quick-feed .quick-current{touch-action:pan-y;touch-action:pan-y pinch-zoom}.quick-feed .side.vote{touch-action:pan-y;touch-action:pan-y pinch-zoom}.quick-feed [data-next-question]{display:none}
-.quick-hint{display:none}.quick-feed .quick-current .quick-hint{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 8px;margin:12px 0;border:1px dashed #7954a8;border-radius:12px;background:#f5efff;color:#302039;font-size:13px;font-weight:800}.quick-hand{animation:quick-nudge 1s ease-in-out 2}@keyframes quick-nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}@media(prefers-reduced-motion:reduce){.quick-hand{animation:none}}
+.quick-result-preview{position:fixed;z-index:9999;top:50%;left:50%;transform:translate(-50%,-50%);width:min(85vw,320px);padding:20px;border-radius:18px;background:#302039;color:#fff;box-shadow:0 8px 35px #30203944;display:grid;gap:8px;text-align:center;pointer-events:none}.quick-result-preview strong{font-size:18px}.quick-result-preview span{font-size:15px;color:#fff}.quick-hint{display:none}.quick-feed .quick-current .quick-hint{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 8px;margin:12px 0;border:1px dashed #7954a8;border-radius:12px;background:#f5efff;color:#302039;font-size:13px;font-weight:800}.quick-hand{animation:quick-nudge 1s ease-in-out 2}@keyframes quick-nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}@media(prefers-reduced-motion:reduce){.quick-hand{animation:none}}
 .quick-feed .quick-current{transition:transform 180ms ease-out;transform:translateX(var(--quick-x,0px)) rotate(var(--quick-angle,0deg));transform-origin:center 30%}.quick-feed .quick-dragging{transition:none;will-change:transform}.quick-feed .quick-left [data-v="0"]{outline:3px solid #b95749;outline-offset:3px;background:#ffded6;color:#302039}.quick-feed .quick-right [data-v="1"]{outline:3px solid #7954a8;outline-offset:3px;background:#e4d6fa;color:#302039}@media(prefers-reduced-motion:reduce){.quick-feed .quick-current{transform:none;transition:none}}
 
 </style>
@@ -505,7 +505,12 @@ feed.addEventListener('quick-vote-saved',e=>{
  const card=cards().find(c=>c.id===id);
  if(!card)return;
  const result=card.querySelector('.results.visible');
- if(result){const values=Array.from(result.querySelectorAll('.result-label')).slice(0,2).map(x=>x.textContent.trim());status.textContent='Oy kaydedildi · '+values.join(' · ');}
+ if(result){const values=Array.from(result.querySelectorAll('.result-label')).map(x=>x.textContent.trim());status.textContent='Oy kaydedildi · '+values.join(' · ');
+ const preview=document.createElement('div');preview.className='quick-result-preview';preview.setAttribute('role','status');
+ const heading=document.createElement('strong');heading.textContent='Topluluk ne dedi?';preview.appendChild(heading);
+ values.forEach(value=>{const line=document.createElement('span');line.textContent=value;preview.appendChild(line);});
+ document.body.appendChild(preview);setTimeout(()=>preview.remove(),1800);
+ }
  advanceTimer=setTimeout(()=>{
   if(!enabled||generation!==token||selected!==id||!document.getElementById(id)?.querySelector('.results.visible'))return;
   const list=cards(),i=list.findIndex(c=>c.id===id);
@@ -513,7 +518,7 @@ feed.addEventListener('quick-vote-saved',e=>{
   const pageNext=document.getElementById('nextPage');
   if(pageNext&&!pageNext.disabled){cancelAdvance();selected=null;pageNext.click();sync();const target=cards().find(c=>c.id===selected);if(target)target.scrollIntoView({block:'start',behavior:'auto'});}
   else{status.textContent='Bu bölüm tamamlandı. İstersen önceki ikilemlere dönebilirsin.';}
- },1100);
+ },1800);
 });
 feed.addEventListener('pointerdown',e=>{if(e.target.closest('.vote,[data-share],textarea'))cancelAdvance();},true);
 bar.addEventListener('pointerdown',()=>cancelAdvance(),true);
@@ -571,4 +576,5 @@ document.addEventListener('touchend',e=>{
 <!-- Development log 2026-12-09: Replace pointer capture with native touch gesture handling for mobile compatibility; permit swiping previously answered cards as existing vote controls permit edits. Preserve vertical scroll and taps. Device verification pending. -->
 <!-- Development log 2026-12-09: Capture touch events at document level for Safari, add pan-y fallback and tolerate ambiguous initial motion. All inline scripts compile; physical Safari verification pending. -->
 <!-- Development log 2026-12-09: Default to quick discovery on narrow touch screens; keep swipe cue visible on answered cards and preserve list toggle. Inline JS compilation passed; device test pending. -->
+<!-- Development log 2026-12-09: Show actual community result labels in a centered 1.8-second preview after successful vote in quick mode. Inline JS compilation passed; device test pending. -->
 </body></html>
