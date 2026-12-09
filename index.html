@@ -420,13 +420,14 @@ document.getElementById('copyStoryLink').onclick=async()=>{const url=location.or
 let recoveryMode=false,accountBusy=false,accountIsMember=false;const pendingVotes=new Set();function hasAnswer(id){const v=votesLocal[id];const c=typeof v==='number'?v:v?.choice;return Number.isInteger(c)&&c>=0&&c<=3;}
 const screenIds=['feedPanel','profilePanel','matchPanel','regionPanel','discoveryPanel'];
 let currentScreen='feedPanel';
-function openScreen(id,{historyEntry=true,scroll=true}={}){
- if(!screenIds.includes(id))id='feedPanel';currentScreen=id;
+function openScreen(id,{historyEntry=true,scroll=true,focus=historyEntry}={}){
+ if(!screenIds.includes(id))id='feedPanel';const changed=currentScreen!==id;currentScreen=id;
  for(const key of screenIds)me(key).hidden=key!==id;
  me('homeHero').hidden=id!=='feedPanel';
  document.querySelectorAll('[data-screen]').forEach(a=>{if(a.dataset.screen===id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
  if(historyEntry){const hash=matchToken?'uyum='+matchToken+'&view='+id:id;if(location.hash!=='#'+hash)history.pushState(null,'','#'+hash);}
  if(scroll)window.scrollTo({top:0,behavior:'auto'});
+ if(focus&&changed){const panel=me(id);const target=panel.querySelector('h2,h1')||panel;target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}
  if(id==='matchPanel'&&matchReady)refreshMatchHistory().catch(()=>{});
  if(id==='regionPanel'&&regionConfig?.opted_in)refreshRegion();
  if(id==='discoveryPanel'&&discoveryConfig?.active)refreshDiscovery();
@@ -436,7 +437,7 @@ function routeScreen(){const hash=location.hash.slice(1);const question=hash.mat
 document.querySelectorAll('[data-screen]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openScreen(a.dataset.screen);}));
 document.querySelectorAll('a[href="#feed"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openScreen('feedPanel');me('feedHeading').scrollIntoView({block:'start'});}));
 me('homeProgressOpen').onclick=()=>openScreen('profilePanel');
-window.addEventListener('popstate',routeScreen);
+window.addEventListener('popstate',()=>{const before=currentScreen;routeScreen();if(before!==currentScreen){const panel=me(currentScreen);const target=panel.querySelector('h2,h1')||panel;target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}});
 function updateHomeProgress(entries){const n=cases.filter(c=>hasAnswer(c.id)).length;const next=n<4?4:n<10?10:n<20?20:n<25?25:null;const title=currentPortrait?currentPortrait.title:'Pusulanı keşfet';me('homeProgressTitle').textContent=title;me('homeProgressText').textContent=next?n+' cevap · '+(next-n)+' ikilem sonra '+(next===4?'ilk portre':next===10?'Kafa Uyumu':next===20?'Dengini Bul':'geniş portre')+'.':n+' cevap · Geniş portren hazır.';me('homeProgressTrack').setAttribute('aria-valuemax',String(next||Math.max(n,1)));me('homeProgressTrack').setAttribute('aria-valuenow',String(n));me('homeProgressFill').style.width=Math.min(100,Math.round(n/(next||Math.max(n,1))*100))+'%';me('continueQuestions').hidden=period==='invite'||!cases.some(c=>!hasAnswer(c.id));}
 me('continueQuestions').onclick=()=>{const all=choosePeriod(cases,'all',publicationDay()).filtered;const next=all.find(c=>!hasAnswer(c.id));if(next){goToStory(next.id);if(!matchToken)history.pushState(null,'','#ikilem-'+next.id);}else showToast('Tüm ikilemleri cevapladın!');};
 
@@ -462,4 +463,5 @@ document.getElementById('accountLogin').onclick=()=>accountAction(false);
 document.getElementById('accountLogout').onclick=async()=>{const x=await db.auth.signOut();if(x.error){ams.textContent=x.error.message;return;}authPromise=null;resetMatchUI();resetRegion();resetDiscovery();me('discoveryStatus').textContent='Eşleşmeler için giriş yap.';me('discoveryLogin').hidden=false;me('regionStatus').textContent='Karşılaştırma için giriş yap.';me('regionLogin').hidden=false;Object.keys(votesLocal).forEach(k=>delete votesLocal[k]);render();buildProfile();me('matchStatus').textContent='Uyum için tekrar giriş yap veya soruları cevapla.';await accountUI();ams.textContent='Çıkış yapıldı.';};
 db.auth.onAuthStateChange((event,session)=>{authPromise=null;if(event==='PASSWORD_RECOVERY'&&session&&!session.user.is_anonymous)showRecovery();if(event==='SIGNED_OUT')recoveryMode=false;});
 accountUI();
-</script></body></html>
+</script><!-- Development log 2026-12-09: Move keyboard focus to destination heading on user navigation and browser back/forward; preserve background refresh focus. JS syntax and mocked navigation checks passed; real browser/device not tested. No database changes. -->
+</body></html>
