@@ -465,7 +465,7 @@ db.auth.onAuthStateChange((event,session)=>{authPromise=null;if(event==='PASSWOR
 accountUI();
 </script><!-- Development log 2026-12-09: Move keyboard focus to destination heading on user navigation and browser back/forward; preserve background refresh focus. JS syntax and mocked navigation checks passed; real browser/device not tested. No database changes. -->
 <style>
-.quick-controls{margin:12px 0 18px}.quick-controls button{min-height:44px;padding:8px 14px;border:1px solid #6b507e;border-radius:12px;background:#fff;color:#302039;font-weight:700}.quick-controls button[aria-pressed="true"]{background:#302039;color:#fff}.quick-controls button:disabled{opacity:.5;cursor:default}.quick-controls p{font-size:14px;color:#594568;margin:8px 0}.quick-feed>.day-heading,.quick-feed>.case:not(.quick-current){display:none}.quick-feed .quick-current{touch-action:pan-y pinch-zoom}.quick-feed .side.vote{touch-action:pan-y pinch-zoom}.quick-feed [data-next-question]{display:none}
+.quick-controls{margin:12px 0 18px}.quick-controls button{min-height:44px;padding:8px 14px;border:1px solid #6b507e;border-radius:12px;background:#fff;color:#302039;font-weight:700}.quick-controls button[aria-pressed="true"]{background:#302039;color:#fff}.quick-controls button:disabled{opacity:.5;cursor:default}.quick-controls p{font-size:14px;color:#594568;margin:8px 0}.quick-feed>.day-heading,.quick-feed>.case:not(.quick-current){display:none}.quick-feed .quick-current{touch-action:pan-y;touch-action:pan-y pinch-zoom}.quick-feed .side.vote{touch-action:pan-y;touch-action:pan-y pinch-zoom}.quick-feed [data-next-question]{display:none}
 .quick-hint{display:none}.quick-feed .quick-current:not(:has(.results.visible)) .quick-hint{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px 8px;margin:12px 0;border:1px dashed #7954a8;border-radius:12px;background:#f5efff;color:#302039;font-size:13px;font-weight:800}.quick-hand{animation:quick-nudge 1s ease-in-out 2}@keyframes quick-nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}@media(prefers-reduced-motion:reduce){.quick-hand{animation:none}}
 .quick-feed .quick-current{transition:transform 180ms ease-out;transform:translateX(var(--quick-x,0px)) rotate(var(--quick-angle,0deg));transform-origin:center 30%}.quick-feed .quick-dragging{transition:none;will-change:transform}.quick-feed .quick-left [data-v="0"]{outline:3px solid #b95749;outline-offset:3px;background:#ffded6;color:#302039}.quick-feed .quick-right [data-v="1"]{outline:3px solid #7954a8;outline-offset:3px;background:#e4d6fa;color:#302039}@media(prefers-reduced-motion:reduce){.quick-feed .quick-current{transform:none;transition:none}}
 
@@ -523,20 +523,21 @@ function resetDrag(){
  g.card.style.removeProperty('--quick-x');g.card.style.removeProperty('--quick-angle');
  
 }
-feed.addEventListener('touchstart',e=>{
+document.addEventListener('touchstart',e=>{
  resetDrag();
  if(!enabled||e.touches.length!==1||e.target.closest('a,input,textarea,select,label,button:not(.side.vote)'))return;
  const card=e.target.closest('.case.quick-current');
- if(!card||card.querySelector('.vote:disabled'))return;
+ if(!card||!feed.contains(card)||card.querySelector('.vote:disabled'))return;
  const t=e.changedTouches[0];
  gesture={id:t.identifier,x:t.clientX,y:t.clientY,card,axis:null};
-},{passive:true});
-feed.addEventListener('touchmove',e=>{
+},{passive:true,capture:true});
+document.addEventListener('touchmove',e=>{
  const g=gesture;if(!g)return;
  if(e.touches.length!==1||!enabled||!g.card.isConnected||g.card.id!==selected){resetDrag();return;}
  const t=Array.from(e.touches).find(t=>t.identifier===g.id);if(!t)return;
  const dx=t.clientX-g.x,dy=t.clientY-g.y;
- if(!g.axis&&Math.max(Math.abs(dx),Math.abs(dy))>=10)g.axis=Math.abs(dx)>Math.abs(dy)*1.5?'x':'y';
+ if(!g.axis&&Math.abs(dx)>=8&&Math.abs(dx)>Math.abs(dy)*1.5)g.axis='x';
+ if(!g.axis&&Math.abs(dy)>=12&&Math.abs(dy)>Math.abs(dx)*1.2)g.axis='y';
  if(g.axis==='y'){resetDrag();return;}
  if(g.axis!=='x')return;
  if(e.cancelable)e.preventDefault();
@@ -546,24 +547,26 @@ feed.addEventListener('touchmove',e=>{
  g.card.style.setProperty('--quick-angle',(x/24)+'deg');
  g.card.classList.toggle('quick-left',dx<-12);
  g.card.classList.toggle('quick-right',dx>12);
-},{passive:false});
-feed.addEventListener('touchcancel',resetDrag,{passive:true});
-feed.addEventListener('touchend',e=>{
+},{passive:false,capture:true});
+document.addEventListener('touchcancel',resetDrag,{passive:true,capture:true});
+document.addEventListener('touchend',e=>{
  const g=gesture;if(!g)return;
  const t=Array.from(e.changedTouches).find(t=>t.identifier===g.id);if(!t)return;
  resetDrag();
- if(!enabled||!g.card.isConnected||g.card.id!==selected||g.axis!=='x')return;
+ if(!enabled||!g.card.isConnected||g.card.id!==selected||g.axis==='y')return;
+ const choice=swipeChoice(t.clientX-g.x,t.clientY-g.y);
+ if(g.axis!=='x'&&choice===null)return;
  if(e.cancelable)e.preventDefault();
  suppressTapUntil=performance.now()+450;
- const choice=swipeChoice(t.clientX-g.x,t.clientY-g.y);
  if(choice===null)return;
  const button=g.card.querySelector('.vote[data-v="'+choice+'"]');
  if(button&&!button.disabled)button.click();
-},{passive:false});
+},{passive:false,capture:true});
 })();
 </script>
 <!-- Development log 2026-12-09: Quick discovery drag feedback, directional highlighting, pointer capture/cancellation and reduced motion support. Gesture logic checked; full JS syntax and real browser/device tests pending. No database changes. -->
 <!-- Development log 2026-12-09: Visible swipe cue and successful-save-only auto advance with 1100ms result preview; list mode unchanged. Browser testing pending. -->
 <!-- Development log 2026-12-09: Allow swipe starting on answer buttons; defer capture until horizontal intent, suppress accidental native click, synchronize rendered card before auto advance and avoid cancellation by incidental story touches. Device retest pending. -->
 <!-- Development log 2026-12-09: Replace pointer capture with native touch gesture handling for mobile compatibility; permit swiping previously answered cards as existing vote controls permit edits. Preserve vertical scroll and taps. Device verification pending. -->
+<!-- Development log 2026-12-09: Capture touch events at document level for Safari, add pan-y fallback and tolerate ambiguous initial motion. All inline scripts compile; physical Safari verification pending. -->
 </body></html>
