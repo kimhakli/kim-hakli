@@ -191,10 +191,10 @@ entries.forEach(x=>{const t=x.choice===2?'critical':x.choice===3?'nuance':(voteT
 const ranked=Object.keys(scores).sort((a,b)=>scores[b]-scores[a]||a.localeCompare(b)).filter(k=>scores[k]>0);
 const total=Object.values(scores).reduce((a,b)=>a+b,0);
 if(total<4)return null;
-const top=ranked[0],second=ranked[1],tie=ranked.filter(k=>scores[k]===scores[top]).length>2,first=personaDetails[top],other=second?personaDetails[second]:null;
-const title=tie?'Çok Yönlü Kaşif':second?profilePairs[[top,second].sort().join('|')]:first[0];
+const top=ranked[0],second=ranked[1],tie=ranked.filter(k=>scores[k]===scores[top]).length>1,first=personaDetails[top],other=second?personaDetails[second]:null;
+const title=tie?'Çok Yönlü Kaşif':second&&scores[second]>1?profilePairs[[top,second].sort().join('|')]:first[0];
 const quote=tie?'Her ikilemin kendi cevabı var.':first[1];
-return {title,quote,top,second,tie,total,ranked,scores,first,other,stage:total>=25?'Geniş portre':total>=10?'Gelişen portre':'İlk izlenim'};
+return {title,quote,top,second,tie,total,ranked,scores,first,other,leaders:ranked.filter(k=>scores[k]===scores[top]),stage:total>=25?'Geniş portre':total>=10?'Gelişen portre':'İlk izlenim'};
 }
 function buildProfile(){
 const entries=Object.entries(votesLocal).map(([id,v])=>({id:Number(id),choice:v&&typeof v==='object'?v.choice:v})).filter(x=>Number.isInteger(x.choice)&&x.choice>=0&&x.choice<=3);
@@ -204,9 +204,9 @@ shareBtn.hidden=!currentPortrait;document.getElementById('socialShare').hidden=!
 if(!currentPortrait){document.getElementById('instagramHelp').hidden=true;name.textContent=entries.length?'Pusulan şekilleniyor…':'Pusulanı keşfet';desc.textContent=Math.min(entries.length,4)+' / 4 soruyu cevapladın. Dört geçerli cevaptan sonra ilk portre hazır.';stats.innerHTML='<div class="profile-progress" role="img" aria-label="İlk portreye ilerleme">'+Array.from({length:4},(_,i)=>'<span class="'+(i<entries.length?'done':'')+'"></span>').join('')+'</div>';return;}
 const p=currentPortrait;
 name.textContent=p.title;
-desc.textContent=p.tie?'Cevapların tek bir değere sığmıyor. Birden fazla bakış açısı eşit biçimde öne çıkıyor.':traitInfo[p.top].desc+(p.second?' '+traitInfo[p.second].label+' da verdiğin kararlarda öne çıkıyor.':'');
+desc.textContent=p.tie?'Cevaplarında '+p.leaders.map(k=>traitInfo[k].label).join(', ')+' eşit sıklıkta öne çıkıyor.':traitInfo[p.top].desc+(p.second?' '+traitInfo[p.second].label+' da verdiğin kararlarda öne çıkıyor.':'');
 const block=(label,content)=>'<div class="portrait-detail"><h4>'+label+'</h4><p>'+content+'</p></div>';
-stats.innerHTML='<div class="portrait-story"><div class="portrait-stage">'+p.stage+' · '+p.total+' cevap</div><blockquote>“'+p.quote+'”</blockquote>'+ (p.tie?block('Seni farklı kılan','Cevaplarında birden fazla değer dengede. Daha çok ikilem çözdükçe portre netleşebilir.'):block('Süper gücün',p.first[2]+(p.other?' ve '+p.other[2].toLocaleLowerCase('tr-TR')+'.':'.'))+block('Grup sohbetindeki muhtemel rolün',p.first[4]+'.')+block('Dengeyi kaçırabileceğin yer',p.first[3]+'.')+block('Senin mottun',p.first[5]))+'</div><details class="portrait-values"><summary>Değer dağılımını gör</summary><p class="profile-note">Yüzdeler cevaplarında eşleştirilen değerlerin payıdır; bir özellikte ne kadar iyi olduğunu göstermez.</p>'+Object.keys(p.scores).sort((a,b)=>p.scores[b]-p.scores[a]).map(k=>{const pct=Math.round(p.scores[k]*100/p.total);return '<div class="value-row"><span>'+traitInfo[k].label+'</span><strong>'+pct+'%</strong><div class="value-track"><div class="value-fill" style="width:'+pct+'%"></div></div></div>'}).join('')+'</details>';
+stats.innerHTML='<div class="portrait-story"><div class="portrait-stage">'+p.stage+' · '+p.total+' cevap</div><blockquote>“'+p.quote+'”</blockquote><p class="profile-note">Bu portre '+p.total+' cevabına dayanan eğlenceli bir yorumdur; psikolojik test veya kesin kişilik tespiti değildir.</p>'+ (p.tie?block('Öne çıkan ortak değerlerin',p.leaders.map(k=>traitInfo[k].label+' · '+p.scores[k]+' cevap').join(' / '))+block('Bir sonraki keşif','Farklı konulardaki ikilemleri cevapladıkça hangi değerlerin daha sık öne çıktığını görebilirsin.'):block('Cevaplarında öne çıkan yaklaşım',p.first[2]+'. '+p.scores[p.top]+' / '+p.total+' cevap bu değerle eşleşiyor.')+block('Grup sohbetindeki muhtemel rolün',p.first[4]+'.')+block('Üzerine düşünebileceğin nokta',p.first[3]+'.')+block('Senin mottun',p.first[5]))+'</div><details class="portrait-values"><summary>Değer dağılımını gör</summary><p class="profile-note">Yüzdeler cevaplarında eşleştirilen değerlerin payıdır; bir özellikte ne kadar iyi olduğunu göstermez.</p>'+Object.keys(p.scores).sort((a,b)=>p.scores[b]-p.scores[a]).map(k=>{const pct=Math.round(p.scores[k]*100/p.total);return '<div class="value-row"><span>'+traitInfo[k].label+'</span><strong>'+pct+'%</strong><div class="value-track"><div class="value-fill" style="width:'+pct+'%"></div></div></div>'}).join('')+'</details>';
 }
 
 let matchInvite=null,matchReady=false,matchBusy=false,matchToken=null,matchHistoryRows=[],matchShareId=null,matchEpoch=0;
