@@ -195,7 +195,31 @@ harmony:['Konfüçyüs','Filozof','İnsan ilişkilerinde uyum ve karşılıklı 
 nuance:['Michel de Montaigne','Deneme yazarı ve filozof','Kesin yargılardan önce farklı bakış açılarını değerlendirme teması.','https://plato.stanford.edu/entries/montaigne/'],
 critical:['Sokrates','Filozof','Yerleşik düşünceleri sorularla sınama teması.','https://plato.stanford.edu/entries/ancient-political/']
 };
+const additionalPeers={
+empathy:['Adam Smith','Filozof ve iktisatçı','Başkalarının duygularını hayal etme ve sempati üzerine düşünme.','https://plato.stanford.edu/entries/smith-moral-political/'],
+autonomy:['Mary Wollstonecraft','Yazar ve filozof','Bağımsız düşünme ve eşit özgürlük üzerine düşünme.','https://plato.stanford.edu/entries/wollstonecraft/'],
+fairness:['John Rawls','Filozof','Adil kurumlar ve hakkaniyet üzerine düşünme.','https://plato.stanford.edu/entries/rawls/'],
+boundaries:['Marcus Aurelius','Stoacı düşünür','Kendi tutumunu yönetme ve ölçülü davranma.','https://plato.stanford.edu/entries/marcus-aurelius/'],
+trust:['Cicero','Yazar ve düşünür','Dostluk, sadakat ve karşılıklı sorumluluk üzerine düşünme.','https://plato.stanford.edu/entries/cicero/'],
+harmony:['Farabi','Filozof','Ortak iyi ve birlikte yaşamanın koşulları üzerine düşünme.','https://plato.stanford.edu/entries/al-farabi-soc-rel/'],
+nuance:['Isaiah Berlin','Filozof','Birden fazla değerin aynı anda anlamlı olabileceğini düşünme.','https://plato.stanford.edu/entries/berlin/'],
+critical:['Hannah Arendt','Siyaset düşünürü','Hazır yargıları sorgulama ve kendi başına düşünme.','https://plato.stanford.edu/entries/arendt/']
+};
 function historicalPeer(p){return historicalPeers[p.tie?'nuance':p.top];}
+function peerCollection(p){
+ const keys=p.ranked.filter(k=>p.scores[k]>=2);
+ const primary=p.tie?'nuance':p.top;
+ const out=[{person:historicalPeer(p),key:primary,reason:p.tie?'Dengeli değer dağılımı':'Öne çıkan değer'}];
+ if(p.total>=10){const k=keys.find(k=>k!==primary);if(k)out.push({person:historicalPeers[k],key:k,reason:'Cevaplarında öne çıkan başka bir değer'});}
+ if(p.total>=20&&p.scores[primary]>=3)out.push({person:additionalPeers[primary],key:primary,reason:'Aynı değere farklı bir düşünürün bakışı'});
+ if(p.total>=35){const k=keys.find(k=>k!==primary&&out.every(x=>x.person!==additionalPeers[k]));if(k)out.push({person:additionalPeers[k],key:k,reason:'Bir başka düşünce geleneği'});}
+ return out;
+}
+function peerJourney(p){
+ const next=[10,20,35].find(n=>p.total<n);
+ const list=peerCollection(p).slice(1);
+ return '<section class="peer-journey"><h3>Fikirdaşlarını keşfet</h3><p>16 düşünür, 8 değer. Yeni cevaplar verdikçe eşleşmelerin değişebilir.</p>'+list.map(x=>'<article class="peer-mini"><strong>'+x.person[0]+'</strong><span>'+x.reason+' · '+traitInfo[x.key].label+'</span><p>'+x.person[2]+'</p><a href="'+x.person[3]+'" target="_blank" rel="noopener noreferrer">Fikirlerini keşfet ↗</a></article>').join('')+(next?'<p><strong>'+p.total+' / '+next+' cevap</strong> · Bir sonraki keşif aşamasına '+(next-p.total)+' cevap kaldı.</p><progress max="'+next+'" value="'+p.total+'" aria-label="Bir sonraki fikirdaş aşamasına ilerleme"></progress>':'<p>Geniş keşif aşamasındasın. Yeni ikilemlerle değer dağılımını güncelleyebilirsin.</p>')+'<p class="profile-note">Yeni isimler yalnızca yeterli cevap desteği olduğunda görünür; eşleşmeler kalıcı ödül değildir.</p><button type="button" class="peer-continue">Yeni ikilemleri keşfet →</button></section>';
+}
 function makePortrait(entries){
 const scores=Object.fromEntries(Object.keys(personaDetails).map(k=>[k,0]));
 entries.forEach(x=>{const t=x.choice===2?'critical':x.choice===3?'nuance':(voteTraits[x.id]||[])[x.choice];if(Object.hasOwn(scores,t))scores[t]++;});
@@ -217,7 +241,8 @@ const p=currentPortrait,peer=historicalPeer(p);
 name.textContent=p.title;
 desc.textContent=p.tie?'Cevaplarında '+p.leaders.map(k=>traitInfo[k].label).join(', ')+' eşit sıklıkta öne çıkıyor.':traitInfo[p.top].desc+(p.second?' '+traitInfo[p.second].label+' da verdiğin kararlarda öne çıkıyor.':'');
 const block=(label,content)=>'<div class="portrait-detail"><h4>'+label+'</h4><p>'+content+'</p></div>';
-stats.innerHTML='<div class="portrait-story"><div class="portrait-stage">'+p.stage+' · '+p.total+' cevap</div><blockquote>“'+p.quote+'”</blockquote><section class="historical-peer"><div class="portrait-stage">TARİHTEN KAFADENGİN · '+(p.total<10?'İlk eşleşme':'Fikirdaşın')+'</div><h3>'+peer[0]+'</h3><p class="peer-role">'+peer[1]+'</p><p>'+peer[2]+'</p><p class="profile-note">'+(p.tie?'Dengeli cevap dağılımından ilham alan eğlenceli bir seçim.':'En sık eşleşen değerin: '+traitInfo[p.top].label+'.')+' Kişilik benzerliği iddiası değildir.</p><a href="'+peer[3]+'" target="_blank" rel="noopener noreferrer">Fikirlerini keşfet ↗</a></section><p class="profile-note">Bu portre '+p.total+' cevabına dayanan eğlenceli bir yorumdur; psikolojik test veya kesin kişilik tespiti değildir.</p>'+ (p.tie?block('Öne çıkan ortak değerlerin',p.leaders.map(k=>traitInfo[k].label+' · '+p.scores[k]+' cevap').join(' / '))+block('Bir sonraki keşif','Farklı konulardaki ikilemleri cevapladıkça hangi değerlerin daha sık öne çıktığını görebilirsin.'):block('Cevaplarında öne çıkan yaklaşım',p.first[2]+'. '+p.scores[p.top]+' / '+p.total+' cevap bu değerle eşleşiyor.')+block('Grup sohbetindeki muhtemel rolün',p.first[4]+'.')+block('Üzerine düşünebileceğin nokta',p.first[3]+'.')+block('Senin mottun',p.first[5]))+'</div><details class="portrait-values"><summary>Değer dağılımını gör</summary><p class="profile-note">Yüzdeler cevaplarında eşleştirilen değerlerin payıdır; bir özellikte ne kadar iyi olduğunu göstermez.</p>'+Object.keys(p.scores).sort((a,b)=>p.scores[b]-p.scores[a]).map(k=>{const pct=Math.round(p.scores[k]*100/p.total);return '<div class="value-row"><span>'+traitInfo[k].label+'</span><strong>'+pct+'%</strong><div class="value-track"><div class="value-fill" style="width:'+pct+'%"></div></div></div>'}).join('')+'</details>';
+stats.innerHTML='<div class="portrait-story"><div class="portrait-stage">'+p.stage+' · '+p.total+' cevap</div><blockquote>“'+p.quote+'”</blockquote><section class="historical-peer"><div class="portrait-stage">TARİHTEN KAFADENGİN · '+(p.total<10?'İlk eşleşme':'Fikirdaşın')+'</div><h3>'+peer[0]+'</h3><p class="peer-role">'+peer[1]+'</p><p>'+peer[2]+'</p><p class="profile-note">'+(p.tie?'Dengeli cevap dağılımından ilham alan eğlenceli bir seçim.':'En sık eşleşen değerin: '+traitInfo[p.top].label+'.')+' Kişilik benzerliği iddiası değildir.</p><a href="'+peer[3]+'" target="_blank" rel="noopener noreferrer">Fikirlerini keşfet ↗</a></section>'+peerJourney(p)+'<p class="profile-note">Bu portre '+p.total+' cevabına dayanan eğlenceli bir yorumdur; psikolojik test veya kesin kişilik tespiti değildir.</p>'+ (p.tie?block('Öne çıkan ortak değerlerin',p.leaders.map(k=>traitInfo[k].label+' · '+p.scores[k]+' cevap').join(' / '))+block('Bir sonraki keşif','Farklı konulardaki ikilemleri cevapladıkça hangi değerlerin daha sık öne çıktığını görebilirsin.'):block('Cevaplarında öne çıkan yaklaşım',p.first[2]+'. '+p.scores[p.top]+' / '+p.total+' cevap bu değerle eşleşiyor.')+block('Grup sohbetindeki muhtemel rolün',p.first[4]+'.')+block('Üzerine düşünebileceğin nokta',p.first[3]+'.')+block('Senin mottun',p.first[5]))+'</div><details class="portrait-values"><summary>Değer dağılımını gör</summary><p class="profile-note">Yüzdeler cevaplarında eşleştirilen değerlerin payıdır; bir özellikte ne kadar iyi olduğunu göstermez.</p>'+Object.keys(p.scores).sort((a,b)=>p.scores[b]-p.scores[a]).map(k=>{const pct=Math.round(p.scores[k]*100/p.total);return '<div class="value-row"><span>'+traitInfo[k].label+'</span><strong>'+pct+'%</strong><div class="value-track"><div class="value-fill" style="width:'+pct+'%"></div></div></div>'}).join('')+'</details>';
+stats.querySelector('.peer-continue')?.addEventListener('click',()=>{openScreen('feedPanel');});
 }
 
 let matchInvite=null,matchReady=false,matchBusy=false,matchToken=null,matchHistoryRows=[],matchShareId=null,matchEpoch=0;
@@ -600,4 +625,5 @@ document.addEventListener('touchend',e=>{
 <!-- Development log 2026-12-09: Re-enable touch quick mode on invitation entry, reset selection, guard against delayed synthetic pointer cancellation, and expose completion action. Direction mapping and inline syntax tested; physical Safari pending. -->
 <!-- Development log 2026-12-09: Avoid duplicate feed redraw after vote and misleading quick preview when totals unavailable. -->
 <style>.historical-peer{margin:18px 0;padding:20px;border-radius:18px;background:#302039;color:#fff;border:1px solid #7954a8}.historical-peer h3{font-size:1.45rem;margin:8px 0 4px;color:#fff}.historical-peer p{color:#fff;margin:8px 0}.historical-peer .portrait-stage,.historical-peer .peer-role,.historical-peer .profile-note{color:#e1d2f5}.historical-peer a{color:#e1d2f5;display:inline-block;padding:10px 0;text-decoration:underline}</style>
+<style>.peer-journey{margin:16px 0;padding:18px;border:1px solid #b9a5f6;border-radius:18px}.peer-journey h3{margin-top:0}.peer-mini{display:grid;gap:5px;padding:12px 0;border-bottom:1px solid #b9a5f6}.peer-mini span{font-size:.85rem}.peer-mini p{margin:0}.peer-journey progress{width:100%;accent-color:#7954a8}.peer-continue{min-height:44px;border:0;border-radius:12px;padding:10px 16px;background:#302039;color:#fff;font-weight:700;cursor:pointer}</style>
 </body></html>
