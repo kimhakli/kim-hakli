@@ -479,7 +479,9 @@ bar.className='quick-controls';
 bar.innerHTML='<button type="button" aria-pressed="false" id="quickToggle">Hızlı Keşfet</button><div id="quickActions" hidden><p>Hikâye veya şıklar üzerinde sola kaydır: A tarafı · Sağa kaydır: B tarafı. Düğmeleri de kullanabilirsin.</p><button type="button" id="quickPrev">← Önceki ikilem</button> <button type="button" id="quickNext">Sonraki / Geç →</button><p id="quickStatus" role="status"></p></div>';
 info.before(bar);
 const toggle=bar.querySelector('#quickToggle'), actions=bar.querySelector('#quickActions'), prev=bar.querySelector('#quickPrev'), next=bar.querySelector('#quickNext'), status=bar.querySelector('#quickStatus');
-let enabled=window.matchMedia('(max-width: 767px) and (pointer: coarse)').matches, selected=null, gesture=null, advanceTimer=null, generation=0, suppressTapUntil=0;
+const touchMode=window.matchMedia('(pointer: coarse) and (hover: none)');
+bar.hidden=!touchMode.matches;
+let enabled=touchMode.matches, selected=null, gesture=null, advanceTimer=null, generation=0, suppressTapUntil=0;
 feed.addEventListener('click',e=>{if(e.isTrusted&&performance.now()<suppressTapUntil&&e.target.closest('.side.vote')){e.preventDefault();e.stopImmediatePropagation();}},true);
 function cancelAdvance(){clearTimeout(advanceTimer);advanceTimer=null;generation++;}
 const cards=()=>Array.from(feed.querySelectorAll('article.case'));
@@ -499,6 +501,7 @@ toggle.addEventListener('click',()=>{cancelAdvance();resetDrag();enabled=!enable
 prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
 new MutationObserver(sync).observe(feed,{childList:true});
 if(enabled){toggle.setAttribute('aria-pressed','true');toggle.textContent='Tüm sorulara dön';actions.hidden=false;sync();}
+touchMode.addEventListener?.('change',e=>{cancelAdvance();resetDrag();bar.hidden=!e.matches;enabled=e.matches;selected=null;toggle.setAttribute('aria-pressed',String(enabled));toggle.textContent=enabled?'Tüm sorulara dön':'Hızlı Keşfet';actions.hidden=!enabled;sync();});
 feed.addEventListener('quick-vote-saved',e=>{
  if(!enabled||selected!==e.detail.id)return;
  sync();cancelAdvance();const token=generation,id=selected;
@@ -577,4 +580,5 @@ document.addEventListener('touchend',e=>{
 <!-- Development log 2026-12-09: Capture touch events at document level for Safari, add pan-y fallback and tolerate ambiguous initial motion. All inline scripts compile; physical Safari verification pending. -->
 <!-- Development log 2026-12-09: Default to quick discovery on narrow touch screens; keep swipe cue visible on answered cards and preserve list toggle. Inline JS compilation passed; device test pending. -->
 <!-- Development log 2026-12-09: Show actual community result labels in a centered 1.8-second preview after successful vote in quick mode. Inline JS compilation passed; device test pending. -->
+<!-- Development log 2026-12-09: Restrict quick discovery controls to coarse non-hover primary input; desktop retains list. Inline JS compilation passed; device test pending. -->
 </body></html>
