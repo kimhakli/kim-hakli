@@ -483,7 +483,8 @@ const touchMode=window.matchMedia('(pointer: coarse) and (hover: none)');
 bar.hidden=!touchMode.matches;
 let enabled=touchMode.matches, selected=null, gesture=null, advanceTimer=null, generation=0, suppressTapUntil=0;
 feed.addEventListener('click',e=>{if(e.isTrusted&&performance.now()<suppressTapUntil&&e.target.closest('.side.vote')){e.preventDefault();e.stopImmediatePropagation();}},true);
-function cancelAdvance(){clearTimeout(advanceTimer);advanceTimer=null;generation++;}
+let resultPreview=null;
+function cancelAdvance(){clearTimeout(advanceTimer);advanceTimer=null;generation++;if(resultPreview){resultPreview.remove();resultPreview=null;}}
 const cards=()=>Array.from(feed.querySelectorAll('article.case'));
 function sync(){
  const list=cards();
@@ -508,13 +509,15 @@ feed.addEventListener('quick-vote-saved',e=>{
  const card=cards().find(c=>c.id===id);
  if(!card)return;
  const result=card.querySelector('.results.visible');
- if(result){const values=Array.from(result.querySelectorAll('.result-label')).map(x=>x.textContent.trim());status.textContent='Oy kaydedildi · '+values.join(' · ');
+ if(!result)return;
+ if(result){const values=Array.from(result.querySelectorAll('.result-label')).map(x=>Array.from(x.children).map(y=>y.textContent.trim()).join(' — '));status.textContent='Oy kaydedildi · '+values.join(' · ');
  const preview=document.createElement('div');preview.className='quick-result-preview';preview.setAttribute('role','status');
  const heading=document.createElement('strong');heading.textContent='Topluluk ne dedi?';preview.appendChild(heading);
  values.forEach(value=>{const line=document.createElement('span');line.textContent=value;preview.appendChild(line);});
- document.body.appendChild(preview);setTimeout(()=>preview.remove(),1800);
+ document.body.appendChild(preview);resultPreview=preview;
  }
  advanceTimer=setTimeout(()=>{
+  if(resultPreview){resultPreview.remove();resultPreview=null;}
   if(!enabled||generation!==token||selected!==id||!document.getElementById(id)?.querySelector('.results.visible'))return;
   const list=cards(),i=list.findIndex(c=>c.id===id);
   if(i>=0&&i<list.length-1){move(1);return;}
@@ -581,4 +584,5 @@ document.addEventListener('touchend',e=>{
 <!-- Development log 2026-12-09: Default to quick discovery on narrow touch screens; keep swipe cue visible on answered cards and preserve list toggle. Inline JS compilation passed; device test pending. -->
 <!-- Development log 2026-12-09: Show actual community result labels in a centered 1.8-second preview after successful vote in quick mode. Inline JS compilation passed; device test pending. -->
 <!-- Development log 2026-12-09: Restrict quick discovery controls to coarse non-hover primary input; desktop retains list. Inline JS compilation passed; device test pending. -->
+<!-- Development log 2026-12-09: Separate result labels from percentages, remove overlay immediately on cancellation, and require visible saved results before scheduling advance. Inline JS and isolated cancellation/label tests passed; real device pending. -->
 </body></html>
