@@ -234,6 +234,73 @@ harmony:['Farabi','Filozof','Ortak iyi ve birlikte yaşamanın koşulları üzer
 nuance:['Isaiah Berlin','Filozof','Birden fazla değerin aynı anda anlamlı olabileceğini düşünme.','https://plato.stanford.edu/entries/berlin/'],
 critical:['Hannah Arendt','Siyaset düşünürü','Hazır yargıları sorgulama ve kendi başına düşünme.','https://plato.stanford.edu/entries/arendt/']
 };
+
+// Original, deliberately stylized editorial vector busts. Not documentary likenesses.
+const peerArt={
+'Simone Weil':['bob','none','round','jacket','lavender'],
+'John Stuart Mill':['receding','sideburns','none','jacket','coral'],
+'Aristoteles':['curls','beard','none','robe','lavender'],
+'Epiktetos':['bald','beard','none','robe','coral'],
+'Epikür':['waves','beard','none','robe','lavender'],
+'Konfüçyüs':['topknot','long','none','robe','coral'],
+'Michel de Montaigne':['cap','point','none','ruff','lavender'],
+'Sokrates':['bald','curly','none','robe','coral'],
+'Adam Smith':['wig','none','none','coat','lavender'],
+'Mary Wollstonecraft':['updo','none','none','dress','coral'],
+'John Rawls':['sidepart','none','square','jacket','lavender'],
+'Marcus Aurelius':['curls','curly','none','armor','coral'],
+'Cicero':['short','none','none','robe','lavender'],
+'Farabi':['turban','point','none','robe','coral'],
+'Isaiah Berlin':['sidepart','none','round','coat','lavender'],
+'Hannah Arendt':['waves','none','none','dress','coral']
+};
+function peerIllustration(name){
+ const spec=peerArt[name];if(!spec)return '';
+ const [hair,beard,glasses,clothes,palette]=spec;
+ const ink='#302039',paper='#f9f2e9',accent=palette==='coral'?'#ff9c86':'#b9a5f6',shadow='#d8c4bd';
+ const P=(d,f=ink,extra='')=>'<path d="'+d+'" fill="'+f+'" '+extra+'/>';
+ const hairs={
+ bob:'M49 89 Q32 61 54 38 Q76 17 103 34 Q135 44 126 96 L118 119 L103 110 L108 63 Q76 77 60 60 L62 111 L44 116Z',
+ receding:'M53 73 Q42 43 62 35 L72 44 Q52 48 58 71 M106 39 Q131 50 123 83 L113 75 L111 53Z',
+ curls:'M47 77 Q34 67 43 54 Q33 42 47 35 Q48 20 64 25 Q73 14 86 24 Q100 14 111 29 Q128 24 132 42 Q145 53 130 70 L122 83 L113 65 Q81 50 60 71Z',
+ bald:'M49 76 Q41 53 52 45 L60 55 L57 85 M113 49 Q131 51 126 83 L117 88 L115 65Z',
+ waves:'M45 85 Q32 56 49 37 Q65 20 87 28 Q109 16 125 41 Q140 55 126 86 L116 71 Q100 53 81 58 Q62 73 55 61 L56 86Z',
+ topknot:'M53 57 Q46 37 71 29 L73 18 Q86 5 98 18 L100 29 Q127 37 124 72 L114 63 Q83 43 58 65Z',
+ cap:'M42 55 Q40 37 62 27 Q86 14 115 30 Q136 42 127 57 L119 65 Q83 49 49 65Z',
+ wig:'M43 91 Q28 81 36 69 Q24 51 46 41 Q42 24 67 25 Q88 13 106 29 Q130 21 137 48 Q150 60 134 75 L137 98 L119 112 L108 77 L112 53 Q82 63 61 52 L62 89 L50 111Z',
+ updo:'M49 78 Q34 50 52 34 Q59 11 85 19 Q110 10 127 34 Q137 50 124 75 L115 60 Q94 43 82 51 Q66 68 55 62Z',
+ sidepart:'M47 74 Q40 35 74 28 Q113 15 127 52 L123 80 L113 62 Q101 47 92 45 Q72 63 57 59 L57 78Z',
+ short:'M51 70 Q41 39 68 31 Q93 22 115 35 Q130 49 122 75 L114 60 L105 44 Q85 56 60 53Z',
+ turban:'M40 68 Q29 51 44 35 Q55 17 78 17 Q113 12 132 35 Q143 47 127 71 L119 64 Q84 51 48 71Z'
+ };
+ const beards={
+ none:'',sideburns:'M53 81 L64 89 L63 110 L52 103Z M116 80 L108 90 L109 109 L120 102Z',
+ beard:'M52 98 Q64 112 80 106 Q97 113 119 95 L113 128 Q89 151 63 129Z',
+ long:'M53 94 Q65 108 80 104 Q102 104 118 94 L110 119 Q105 144 88 164 Q72 143 61 119Z',
+ point:'M53 101 Q69 111 81 105 Q100 112 118 100 L108 123 L85 146 L64 124Z',
+ curly:'M49 98 Q59 110 78 106 Q102 113 121 96 Q131 112 117 121 Q121 136 105 140 Q100 152 87 145 Q73 153 66 140 Q48 139 53 125 Q41 116 49 98Z'
+ };
+ const collar={robe:'M26 180 L58 143 L88 180 L119 143 L151 180 L180 218 L0 218Z',jacket:'M12 200 L54 141 L72 166 L88 208 L105 166 L124 141 L168 200 L180 218 L0 218Z',coat:'M12 200 L50 142 L75 155 L88 199 L106 155 L126 142 L168 200 L180 218 L0 218Z',ruff:'M24 191 L54 146 L64 139 L73 151 L82 140 L90 152 L99 140 L108 151 L117 139 L126 146 L156 191 L180 218 L0 218Z',dress:'M16 200 Q40 147 65 143 L89 173 L112 143 Q142 147 164 200 L180 218 L0 218Z',armor:'M6 208 L29 166 L58 143 L88 166 L118 143 L151 166 L174 208 L180 218 L0 218Z'};
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" width="180" height="218" viewBox="0 0 180 218"><rect width="180" height="218" rx="14" fill="'+accent+'"/><circle cx="90" cy="88" r="64" fill="'+paper+'" opacity=".7"/><path d="M8 13h15M15.5 5.5v15M157 195h15M164.5 187.5v15" stroke="'+ink+'" stroke-width="2" fill="none"/>';
+ svg+=P('M0 218 Q9 171 59 145 L71 135 L71 116 L108 116 L108 135 L121 145 Q171 171 180 218Z',paper);
+ svg+=P(collar[clothes]);svg+=P('M72 137 L88 166 L107 137 L100 129 L79 129Z',shadow);
+ if(clothes==='jacket'||clothes==='coat')svg+=P('M75 158 L88 179 L101 158 L95 151 L82 151Z',accent)+P('M86 176 L94 176 L99 210 L83 210Z',accent);
+ if(clothes==='ruff')svg+=P('M53 145 L65 135 L75 143 L84 134 L93 143 L102 134 L113 143 L124 135 L131 145 L119 166 L59 166Z',paper);
+ if(clothes==='robe'||clothes==='armor')svg+='<path d="M30 202 Q74 168 119 151 M42 218 Q88 184 132 168" stroke="'+accent+'" stroke-width="3" fill="none" opacity=".85"/>';
+ svg+=P('M54 65 Q58 42 87 40 Q116 42 121 68 L118 104 Q113 128 89 137 Q65 128 57 105Z',paper);
+ svg+=P('M91 47 Q113 56 116 79 L114 106 Q108 125 91 132 L99 109 L98 83Z',shadow);
+ svg+=P(hairs[hair]);
+ if(hair==='turban')svg+='<path d="M44 46 Q84 25 125 44 M45 56 Q85 37 129 55" fill="none" stroke="'+paper+'" stroke-width="3"/>';
+ svg+='<g stroke="'+ink+'" stroke-width="2.2" fill="none" stroke-linecap="round"><path d="M63 79 Q70 75 78 79 M101 79 Q108 75 114 79 M88 81 L84 99 L93 100 M80 111 Q89 115 99 111"/></g><g fill="'+ink+'"><circle cx="72" cy="86" r="2.5"/><circle cx="106" cy="86" r="2.5"/></g>';
+ svg+=P(beards[beard]);
+ if(beard!=='none'&&beard!=='sideburns')svg+='<path d="M78 113 Q88 109 99 113" stroke="'+paper+'" stroke-width="2" fill="none"/>';
+ if(glasses!=='none'){const rx=glasses==='round'?10:3;svg+='<g fill="none" stroke="'+ink+'" stroke-width="2.7"><rect x="59" y="78" width="27" height="20" rx="'+rx+'"/><rect x="94" y="78" width="27" height="20" rx="'+rx+'"/><path d="M86 85h8"/></g>';}
+ svg+='<path d="M9 209H171" stroke="'+accent+'" stroke-width="2" opacity=".7"/></svg>';
+ return svg;
+}
+function peerArtURL(name){const svg=peerIllustration(name);return svg?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg):'';}
+function peerArtHTML(name){const url=peerArtURL(name);return url?'<img class="peer-art" src="'+url+'" alt="" width="180" height="218" decoding="async">':'';}
+
 function historicalPeer(p){return historicalPeers[p.tie?'nuance':p.top];}
 function peerCollection(p){
  const keys=p.ranked.filter(k=>p.scores[k]>=2);
@@ -247,7 +314,7 @@ function peerCollection(p){
 function peerJourney(p){
  const next=[10,20,35].find(n=>p.total<n);
  const list=peerCollection(p).slice(1);
- return '<section class="peer-journey"><h3>Fikirdaşlarını keşfet</h3><p>16 düşünür, 8 değer. Yeni cevaplar verdikçe eşleşmelerin değişebilir.</p>'+list.map(x=>'<article class="peer-mini"><strong>'+x.person[0]+'</strong><span>'+x.reason+' · '+traitInfo[x.key].label+'</span><p>'+x.person[2]+'</p><a href="'+x.person[3]+'" target="_blank" rel="noopener noreferrer">Fikirlerini keşfet ↗</a></article>').join('')+(next?'<p><strong>'+p.total+' / '+next+' cevap</strong> · Bir sonraki keşif aşamasına '+(next-p.total)+' cevap kaldı.</p><progress max="'+next+'" value="'+p.total+'" aria-label="Bir sonraki fikirdaş aşamasına ilerleme"></progress>':'<p>Geniş keşif aşamasındasın. Yeni ikilemlerle değer dağılımını güncelleyebilirsin.</p>')+'<p class="profile-note">Yeni isimler yalnızca yeterli cevap desteği olduğunda görünür; eşleşmeler kalıcı ödül değildir.</p><button type="button" class="peer-continue">Yeni ikilemleri keşfet →</button></section>';
+ return '<section class="peer-journey"><h3>Fikirdaşlarını keşfet</h3><p>16 düşünür, 8 değer. Yeni cevaplar verdikçe eşleşmelerin değişebilir.</p>'+list.map(x=>'<article class="peer-mini">'+peerArtHTML(x.person[0])+'<strong>'+x.person[0]+'</strong><span>'+x.reason+' · '+traitInfo[x.key].label+'</span><p>'+x.person[2]+'</p><a href="'+x.person[3]+'" target="_blank" rel="noopener noreferrer">Fikirlerini keşfet ↗</a></article>').join('')+(next?'<p><strong>'+p.total+' / '+next+' cevap</strong> · Bir sonraki keşif aşamasına '+(next-p.total)+' cevap kaldı.</p><progress max="'+next+'" value="'+p.total+'" aria-label="Bir sonraki fikirdaş aşamasına ilerleme"></progress>':'<p>Geniş keşif aşamasındasın. Yeni ikilemlerle değer dağılımını güncelleyebilirsin.</p>')+'<p class="profile-note">Yeni isimler yalnızca yeterli cevap desteği olduğunda görünür; eşleşmeler kalıcı ödül değildir.</p><button type="button" class="peer-continue">Yeni ikilemleri keşfet →</button></section>';
 }
 function makePortrait(entries){
 const scores=Object.fromEntries(Object.keys(personaDetails).map(k=>[k,0]));
@@ -280,7 +347,7 @@ const p=currentPortrait,peer=historicalPeer(p);
 name.textContent=p.title;
 desc.textContent=p.tie?'Cevaplarında '+p.leaders.map(k=>traitInfo[k].label).join(', ')+' eşit sıklıkta öne çıkıyor.':traitInfo[p.top].desc+(p.second?' '+traitInfo[p.second].label+' da verdiğin kararlarda öne çıkıyor.':'');
 const block=(label,content)=>'<div class="portrait-detail"><h4>'+label+'</h4><p>'+content+'</p></div>';
-stats.innerHTML='<div class="portrait-story"><div class="portrait-stage">'+p.stage+' · '+p.total+' cevap</div><blockquote>“'+p.quote+'”</blockquote><section class="historical-peer"><div class="portrait-stage">TARİHTEN KAFADENGİN · '+(p.total<10?'İlk eşleşme':'Fikirdaşın')+'</div><h3>'+peer[0]+'</h3><p class="peer-role">'+peer[1]+'</p><p>'+peer[2]+'</p><p class="profile-note">'+(p.tie?'Dengeli cevap dağılımından ilham alan eğlenceli bir seçim.':'En sık eşleşen değerin: '+traitInfo[p.top].label+'.')+' Kişilik benzerliği iddiası değildir.</p><a href="'+peer[3]+'" target="_blank" rel="noopener noreferrer">Fikirlerini keşfet ↗</a></section>'+peerJourney(p)+weeklyPortraitHTML(entries)+'<p class="profile-note">Bu portre '+p.total+' cevabına dayanan eğlenceli bir yorumdur; psikolojik test veya kesin kişilik tespiti değildir.</p>'+ (p.tie?block('Öne çıkan ortak değerlerin',p.leaders.map(k=>traitInfo[k].label+' · '+p.scores[k]+' cevap').join(' / '))+block('Bir sonraki keşif','Farklı konulardaki ikilemleri cevapladıkça hangi değerlerin daha sık öne çıktığını görebilirsin.'):block('Cevaplarında öne çıkan yaklaşım',p.first[2]+'. '+p.scores[p.top]+' / '+p.total+' cevap bu değerle eşleşiyor.')+block('Grup sohbetindeki muhtemel rolün',p.first[4]+'.')+block('Üzerine düşünebileceğin nokta',p.first[3]+'.')+block('Senin mottun',p.first[5]))+'</div><details class="portrait-values"><summary>Değer dağılımını gör</summary><p class="profile-note">Yüzdeler cevaplarında eşleştirilen değerlerin payıdır; bir özellikte ne kadar iyi olduğunu göstermez.</p>'+Object.keys(p.scores).sort((a,b)=>p.scores[b]-p.scores[a]).map(k=>{const pct=Math.round(p.scores[k]*100/p.total);return '<div class="value-row"><span>'+traitInfo[k].label+'</span><strong>'+pct+'%</strong><div class="value-track"><div class="value-fill" style="width:'+pct+'%"></div></div></div>'}).join('')+'</details>';
+stats.innerHTML='<div class="portrait-story"><div class="portrait-stage">'+p.stage+' · '+p.total+' cevap</div><blockquote>“'+p.quote+'”</blockquote><section class="historical-peer">'+peerArtHTML(peer[0])+'<div class="portrait-stage">TARİHTEN KAFADENGİN · '+(p.total<10?'İlk eşleşme':'Fikirdaşın')+'</div><h3>'+peer[0]+'</h3><p class="peer-role">'+peer[1]+'</p><p>'+peer[2]+'</p><p class="profile-note">'+(p.tie?'Dengeli cevap dağılımından ilham alan eğlenceli bir seçim.':'En sık eşleşen değerin: '+traitInfo[p.top].label+'.')+' Kişilik benzerliği iddiası değildir.</p><a href="'+peer[3]+'" target="_blank" rel="noopener noreferrer">Fikirlerini keşfet ↗</a></section>'+peerJourney(p)+weeklyPortraitHTML(entries)+'<p class="profile-note">Bu portre '+p.total+' cevabına dayanan eğlenceli bir yorumdur; psikolojik test veya kesin kişilik tespiti değildir.</p>'+ (p.tie?block('Öne çıkan ortak değerlerin',p.leaders.map(k=>traitInfo[k].label+' · '+p.scores[k]+' cevap').join(' / '))+block('Bir sonraki keşif','Farklı konulardaki ikilemleri cevapladıkça hangi değerlerin daha sık öne çıktığını görebilirsin.'):block('Cevaplarında öne çıkan yaklaşım',p.first[2]+'. '+p.scores[p.top]+' / '+p.total+' cevap bu değerle eşleşiyor.')+block('Grup sohbetindeki muhtemel rolün',p.first[4]+'.')+block('Üzerine düşünebileceğin nokta',p.first[3]+'.')+block('Senin mottun',p.first[5]))+'</div><details class="portrait-values"><summary>Değer dağılımını gör</summary><p class="profile-note">Yüzdeler cevaplarında eşleştirilen değerlerin payıdır; bir özellikte ne kadar iyi olduğunu göstermez.</p>'+Object.keys(p.scores).sort((a,b)=>p.scores[b]-p.scores[a]).map(k=>{const pct=Math.round(p.scores[k]*100/p.total);return '<div class="value-row"><span>'+traitInfo[k].label+'</span><strong>'+pct+'%</strong><div class="value-track"><div class="value-fill" style="width:'+pct+'%"></div></div></div>'}).join('')+'</details>';
 stats.querySelector('.peer-continue')?.addEventListener('click',()=>{openScreen('feedPanel');if(!me('continueQuestions').hidden)me('continueQuestions').click();});
 }
 
@@ -322,7 +389,7 @@ function cleanMatchName(v){return String(v||'').replace(/[\x00-\x1f\x7f\u202a-\u
 function matchDisplayNames(d){return d.names.every(Boolean)?d.names.join('  ×  '):'Bizim ikili';}
 function showMatchResult(result){
  const el=me('matchResult');el.replaceChildren();el.hidden=false;const d=matchStoryData(result);if(!d){el.textContent='Sonuç okunamadı.';return;}
- if(d.sharedPeer){const peer=document.createElement('section');peer.className='historical-peer';const heading=document.createElement('h3');heading.textContent='Ortak fikirdaşınız: '+d.sharedPeer[0];const desc=document.createElement('p');desc.textContent=d.values[0].count+' ortak cevapta '+d.values[0].words[0].toLocaleLowerCase('tr-TR')+' değeri öne çıktı. '+d.sharedPeer[2];const link=document.createElement('a');link.href=d.sharedPeer[3];link.target='_blank';link.rel='noopener noreferrer';link.textContent='Fikirlerini keşfet ↗';peer.append(heading,desc,link);el.append(peer);}let page=0;const personalization=document.createElement('div');personalization.className='match-personalization';
+ if(d.sharedPeer){const peer=document.createElement('section');peer.className='historical-peer';const heading=document.createElement('h3');heading.textContent='Ortak fikirdaşınız: '+d.sharedPeer[0];const desc=document.createElement('p');desc.textContent=d.values[0].count+' ortak cevapta '+d.values[0].words[0].toLocaleLowerCase('tr-TR')+' değeri öne çıktı. '+d.sharedPeer[2];const link=document.createElement('a');link.href=d.sharedPeer[3];link.target='_blank';link.rel='noopener noreferrer';link.textContent='Fikirlerini keşfet ↗';const artUrl=peerArtURL(d.sharedPeer[0]);if(artUrl){const img=document.createElement('img');img.className='peer-art';img.src=artUrl;img.alt='';img.width=180;img.height=218;peer.append(img);}peer.append(heading,desc,link);el.append(peer);}let page=0;const personalization=document.createElement('div');personalization.className='match-personalization';
  const title=document.createElement('h3');title.textContent='Bu hikâye kimin?';const note=document.createElement('p');note.textContent='İki takma ad veya Instagram kullanıcı adı yazın. Yalnızca oluşturduğunuz kartta görünür; sunucuya gönderilmez.';
  const names=document.createElement('div');names.className='match-name-grid';
  const fields=['Senin adın / @kullanıcı','Arkadaşının adı / @kullanıcı'].map((label,i)=>{const wrapper=document.createElement('label');wrapper.textContent=label;const input=document.createElement('input');input.type='text';input.maxLength=30;input.autocomplete='off';input.placeholder=i===0?'Örn. @deniz':'Örn. @ece';wrapper.append(input);names.append(wrapper);return input;});
@@ -471,8 +538,8 @@ function preparePortraitShare(p){
  const entry={portrait:p,file:null,blob:null,ready:false};portraitShareCache=entry;
  if(!p)return;
  const title=p.title,url=location.origin+location.pathname;
- const c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');g.fillStyle='#292038';g.fillRect(0,0,1080,1920);g.fillStyle='#B9A5F6';g.beginPath();g.arc(870,160,110,0,Math.PI*2);g.fill();g.fillStyle='#FF795F';g.beginPath();g.arc(770,110,65,0,Math.PI*2);g.fill();g.fillStyle='#FFFFFF';g.font='bold 64px sans-serif';g.fillText('kafadengi.',80,130);g.font='36px sans-serif';g.fillText('BENİM PUSULAM',80,260);g.fillStyle='#FFFFFF';g.font='bold 72px sans-serif';let y=390,line='';for(const w of title.split(' ')){if(g.measureText(line+' '+w).width>920&&line){g.fillText(line,80,y);y+=90;line=w;}else line+=(line?' ':'')+w;}g.fillText(line,80,y);function wrapCard(str,xx,yy,max,step){let row='';for(const word of str.split(' ')){const next=row?row+' '+word:word;if(g.measureText(next).width>max&&row){g.fillText(row,xx,yy);yy+=step;row=word;}else row=next;}if(row)g.fillText(row,xx,yy);return yy+step;}if(p){g.fillStyle='#B9A5F6';g.font='bold 34px sans-serif';g.fillText(p.stage.toLocaleUpperCase('tr-TR')+' · '+p.total+' CEVAP',80,y+120,920);g.fillStyle='#FFFFFF';g.font='46px sans-serif';let end=wrapCard('“'+p.quote+'”',80,y+215,920,64);g.font='bold 28px sans-serif';g.fillStyle='#FFB5A6';g.fillText('ÖNE ÇIKAN DEĞERLERİM',80,end+62);g.fillStyle='#FFFFFF';g.font='36px sans-serif';wrapCard(p.ranked.slice(0,3).map(k=>traitInfo[k].label).join('  ·  '),80,end+125,920,48);}const peer=historicalPeer(p);g.fillStyle='#FFB5A6';g.font='bold 30px sans-serif';g.fillText('TARİHTEN KAFADENGİN',80,1190);g.fillStyle='#FFFFFF';g.font='bold 48px sans-serif';g.fillText(peer[0],80,1260,920);g.font='28px sans-serif';g.fillText('Değerlerinden ilham alan eğlenceli eşleşme',80,1320,920);g.fillStyle='#B9A5F6';g.fillRect(80,1370,920,4);g.font='bold 50px sans-serif';g.fillText('Senin pusulan nasıl?',80,1470);g.fillStyle='#FFFFFF';g.font='34px sans-serif';g.fillText('Kendini tanı. Dengini bul.',80,1540);g.font='29px sans-serif';g.fillText(url,80,1640,920);g.font='24px sans-serif';g.fillText('Eğlenceli bir değer portresi; bilimsel test değildir.',80,1700,920);
- c.toBlob(blob=>{if(portraitShareCache!==entry)return;entry.blob=blob;entry.file=blob&&typeof File==='function'?new File([blob],'kafadengi-pusulam.png',{type:'image/png'}):null;entry.ready=true;},'image/png');
+ const c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');g.fillStyle='#292038';g.fillRect(0,0,1080,1920);g.fillStyle='#B9A5F6';g.beginPath();g.arc(870,160,110,0,Math.PI*2);g.fill();g.fillStyle='#FF795F';g.beginPath();g.arc(770,110,65,0,Math.PI*2);g.fill();g.fillStyle='#FFFFFF';g.font='bold 64px sans-serif';g.fillText('kafadengi.',80,130);g.font='36px sans-serif';g.fillText('BENİM PUSULAM',80,260);g.fillStyle='#FFFFFF';g.font='bold 72px sans-serif';let y=390,line='';for(const w of title.split(' ')){if(g.measureText(line+' '+w).width>920&&line){g.fillText(line,80,y);y+=90;line=w;}else line+=(line?' ':'')+w;}g.fillText(line,80,y);function wrapCard(str,xx,yy,max,step){let row='';for(const word of str.split(' ')){const next=row?row+' '+word:word;if(g.measureText(next).width>max&&row){g.fillText(row,xx,yy);yy+=step;row=word;}else row=next;}if(row)g.fillText(row,xx,yy);return yy+step;}if(p){g.fillStyle='#B9A5F6';g.font='bold 34px sans-serif';g.fillText(p.stage.toLocaleUpperCase('tr-TR')+' · '+p.total+' CEVAP',80,y+120,920);g.fillStyle='#FFFFFF';g.font='46px sans-serif';let end=wrapCard('“'+p.quote+'”',80,y+215,920,64);g.font='bold 28px sans-serif';g.fillStyle='#FFB5A6';g.fillText('ÖNE ÇIKAN DEĞERLERİM',80,end+62);g.fillStyle='#FFFFFF';g.font='36px sans-serif';wrapCard(p.ranked.slice(0,3).map(k=>traitInfo[k].label).join('  ·  '),80,end+125,920,48);}const peer=historicalPeer(p);g.fillStyle='#FFB5A6';g.font='bold 30px sans-serif';g.fillText('TARİHTEN KAFADENGİN',80,1190,690);g.fillStyle='#FFFFFF';g.font='bold 48px sans-serif';g.fillText(peer[0],80,1260,690);g.font='28px sans-serif';g.fillText('Değerlerinden ilham alan eğlenceli eşleşme',80,1320,690);g.fillStyle='#B9A5F6';g.fillRect(80,1370,920,4);g.font='bold 50px sans-serif';g.fillText('Senin pusulan nasıl?',80,1470);g.fillStyle='#FFFFFF';g.font='34px sans-serif';g.fillText('Kendini tanı. Dengini bul.',80,1540);g.font='29px sans-serif';g.fillText(url,80,1640,920);g.font='24px sans-serif';g.fillText('Eğlenceli bir değer portresi; bilimsel test değildir.',80,1700,920);
+ const finish=()=>c.toBlob(blob=>{if(portraitShareCache!==entry)return;entry.blob=blob;entry.file=blob&&typeof File==='function'?new File([blob],'kafadengi-pusulam.png',{type:'image/png'}):null;entry.ready=true;},'image/png');const artUrl=peerArtURL(peer[0]);if(artUrl){const image=new Image();image.onload=()=>{if(portraitShareCache!==entry)return;g.drawImage(image,820,1115,180,218);finish();};image.onerror=finish;image.src=artUrl;}else finish();
 }
 async function sharePortraitImage(entry){
  if(!entry?.ready){showToast('Kart hazırlanıyor. Birkaç saniye sonra tekrar dene.');return;}
@@ -669,4 +736,5 @@ document.addEventListener('touchend',e=>{
 <style>.historical-peer{margin:18px 0;padding:20px;border-radius:18px;background:#302039;color:#fff;border:1px solid #7954a8}.historical-peer h3{font-size:1.45rem;margin:8px 0 4px;color:#fff}.historical-peer p{color:#fff;margin:8px 0}.historical-peer .portrait-stage,.historical-peer .peer-role,.historical-peer .profile-note{color:#e1d2f5}.historical-peer a{color:#e1d2f5;display:inline-block;padding:10px 0;text-decoration:underline}</style>
 <style>.peer-journey{margin:16px 0;padding:18px;border:1px solid #b9a5f6;border-radius:18px}.peer-journey h3{margin-top:0}.peer-mini{display:grid;gap:5px;padding:12px 0;border-bottom:1px solid #b9a5f6}.peer-mini span{font-size:.85rem}.peer-mini p{margin:0}.peer-journey progress{width:100%;accent-color:#7954a8}.peer-continue{min-height:44px;border:0;border-radius:12px;padding:10px 16px;background:#302039;color:#fff;font-weight:700;cursor:pointer}</style>
 <style>.quick-feed .quick-current{position:relative;transform-origin:50% 75%;transition:transform 220ms cubic-bezier(.2,.8,.2,1),opacity 220ms}.quick-feed .quick-dragging{transition:none;z-index:5}.quick-feed .quick-flying{transition:transform 280ms cubic-bezier(.22,.7,.25,1),opacity 280ms;opacity:0;pointer-events:none;z-index:5}.quick-feed .quick-left::after,.quick-feed .quick-right::after{position:absolute;top:24px;left:50%;transform:translateX(-50%) rotate(-8deg);border:4px solid currentColor;border-radius:12px;padding:8px 16px;font-size:clamp(20px,6vw,34px);font-weight:900;white-space:nowrap;background:#fff;pointer-events:none;z-index:6;content:'A TARAFI';color:#a84136;box-shadow:0 5px 18px #30203933}.quick-feed .quick-right::after{content:'B TARAFI';color:#68419a;transform:translateX(-50%) rotate(8deg)}.quick-feed{overflow-x:clip}@media(prefers-reduced-motion:reduce){.quick-feed .quick-current,.quick-feed .quick-flying{transition:none;transform:none}}</style>
+<style>.historical-peer{display:flow-root}.historical-peer .peer-art{float:right;width:clamp(82px,30%,130px);height:auto;margin:0 0 10px 15px;border-radius:12px}.peer-mini{display:flow-root}.peer-mini .peer-art{float:left;width:68px;height:auto;margin:0 14px 7px 0;border-radius:9px}.peer-mini strong,.peer-mini span{display:block}.peer-mini a{display:inline-block;margin-top:6px}.peer-mini p{margin:5px 0}</style>
 </body></html>
