@@ -516,6 +516,36 @@ function discoveryGreeting(card,row){
  card.append(panel);void load();
 }
 
+
+function discoveryDaily(card,row){
+ const panel=document.createElement('details');panel.className='discovery-daily';
+ const heading=document.createElement('summary');heading.textContent='Birlikte Keşfet · Günün ikilemi';panel.append(heading);
+ const body=document.createElement('div');body.setAttribute('aria-live','polite');panel.append(body);card.append(panel);
+ const epoch=discoveryEpoch;let busy=false,loaded=false;
+ function para(txt){const p=document.createElement('p');p.textContent=txt;body.append(p);return p;}
+ async function load(choice=null){
+  if(busy)return;busy=true;body.replaceChildren();para('Kontrol ediliyor…');
+  try{
+   const data=await matchRPC('kafa_discovery_daily',{p_id:row.id,p_choice:choice});if(epoch!==discoveryEpoch||!panel.isConnected)return;
+   body.replaceChildren();loaded=true;
+   if(!data?.available){para('Bugün için yeni ortak ikilem bulunmuyor.');return;}
+   const title=document.createElement('h4');title.textContent=data.question.title;body.append(title);para(data.question.story);
+   if(data.my_choice===0||data.my_choice===1){
+    para('Senin cevabın: '+(data.my_choice===0?data.question.a:data.question.b));
+    if(data.same===true||data.same===false){const result=para(data.same?'Aynı taraftasınız!':'Bu kez farklı taraflardasınız.');result.className='daily-pair-result';}
+    else para('Cevabın kaydedildi. Kafadenginin cevabı bekleniyor.');
+   }else{
+    if(data.other_answered)para('Kafadengin cevapladı. Sen de kendi fikrini seç.');
+    para('Bu ortak ikilem için verdiğin cevap sabittir. İkiniz de cevapladığınızda yalnızca aynı veya farklı tarafta olduğunuz gösterilir; normal Pusulam oyların değişmez.');
+    for(const [i,label] of [data.question.a,data.question.b].entries()){const b=document.createElement('button');b.type='button';b.className='match-secondary';b.textContent=(i===0?'A · ':'B · ')+label;b.onclick=()=>{if(confirm('Bu cevabı ortak ikilem için kaydetmek istiyor musun?'))void load(i);};body.append(b);}
+   }
+   const refresh=document.createElement('button');refresh.type='button';refresh.className='match-secondary';refresh.textContent='Sonucu yenile';refresh.onclick=()=>void load();body.append(refresh);
+  }catch(e){if(epoch===discoveryEpoch&&panel.isConnected){body.replaceChildren();para('Ortak ikilem alınamadı veya eşleşme artık geçerli değil.');const b=document.createElement('button');b.type='button';b.className='match-secondary';b.textContent='Tekrar dene';b.onclick=()=>void load();body.append(b);}}
+  finally{busy=false;}
+ }
+ panel.addEventListener('toggle',()=>{if(panel.open&&!loaded)void load();});
+}
+
 function discoveryGroups(rows){
  const groups={mutual:[],incoming:[],outgoing:[],new:[]};
  for(const row of Array.isArray(rows)?rows:[]){if(!row||!matchIdValid(row.id)||!Number.isFinite(row.score))continue;groups[row.mutual?'mutual':row.incoming?'incoming':row.interest?'outgoing':'new'].push(row);}
@@ -541,7 +571,7 @@ function showDiscoveryResults(rows){
 function renderDiscoveryCard(target,row){const card=document.createElement('article');card.className='discovery-card';const header=document.createElement('div');header.className='discovery-card-header';const avatar=document.createElement('span');avatar.className='discovery-avatar';avatar.textContent='✳';avatar.setAttribute('aria-hidden','true');const info=document.createElement('div');const title=document.createElement('h3');title.textContent='Kafadengi '+row.id.slice(0,4).toUpperCase();const note=document.createElement('p');note.textContent=row.shared+' ortak soru · Yaklaşık cevap benzerliği';info.append(title,note);const score=document.createElement('strong');score.className='discovery-score';score.textContent='%'+row.score;header.append(avatar,info,score);card.append(header);
 const state=document.createElement('p');state.className='discovery-state';state.textContent=row.mutual?'İkiniz de tanışmak istiyorsunuz!':row.incoming?'Bu kişi seninle tanışmak istiyor.':row.interest?'Tanışma isteğin iletildi. Karşılıklı ilgi bekleniyor.':'Fikirlerinizde ortak noktalar var.';card.append(state);
 const actions=document.createElement('div');actions.className='match-actions';actions.append(discoveryButton(row.interest?'Tanışma isteğimi geri çek':row.incoming?'Ben de tanışmak isterim':'Tanışmak isterim ♡',()=>discoveryAction(row.id,row.interest?'withdraw':'interest',null),!row.interest));actions.append(discoveryButton('Engelle',()=>{if(confirm('Bu profili artık görmemek ve karşı tarafın seni görmesini engellemek istiyor musun?'))discoveryAction(row.id,'block',null);}));
-const details=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Şikâyet et';details.append(summary);const select=document.createElement('select');select.setAttribute('aria-label','Şikâyet nedeni');for(const [value,label] of [['underage','18 yaşından küçük olabilir'],['spam','Sahte profil / spam'],['abuse','Uygunsuz davranış'],['privacy','Gizlilik endişesi'],['other','Diğer']])select.add(new Option(label,value));details.append(select,discoveryButton('Bildir ve engelle',()=>{if(confirm('Bu profili bildirip engellemek istiyor musun?'))discoveryAction(row.id,'report',select.value);}));card.append(actions,details);target.append(card);if(row.mutual)discoveryGreeting(card,row);}
+const details=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Şikâyet et';details.append(summary);const select=document.createElement('select');select.setAttribute('aria-label','Şikâyet nedeni');for(const [value,label] of [['underage','18 yaşından küçük olabilir'],['spam','Sahte profil / spam'],['abuse','Uygunsuz davranış'],['privacy','Gizlilik endişesi'],['other','Diğer']])select.add(new Option(label,value));details.append(select,discoveryButton('Bildir ve engelle',()=>{if(confirm('Bu profili bildirip engellemek istiyor musun?'))discoveryAction(row.id,'report',select.value);}));card.append(actions,details);target.append(card);if(row.mutual){discoveryGreeting(card,row);discoveryDaily(card,row);}}
 let discoveryRefreshSequence=0;
 async function refreshDiscovery(){const epoch=discoveryEpoch,seq=++discoveryRefreshSequence;if(!discoveryConfig?.active||discoveryConfig.on_hold)return;me('discoveryRefresh').disabled=true;try{const result=await matchRPC('kafa_discovery_candidates');if(epoch===discoveryEpoch&&seq===discoveryRefreshSequence)showDiscoveryResults(result);}catch(e){if(epoch===discoveryEpoch&&seq===discoveryRefreshSequence){me('discoveryResults').replaceChildren();me('discoveryStatus').textContent='Eşleşmeler alınamadı. Tekrar deneyebilirsin.';}}finally{if(epoch===discoveryEpoch&&seq===discoveryRefreshSequence)me('discoveryRefresh').disabled=false;}}
 async function initDiscovery(){const epoch=discoveryEpoch;try{const cfg=await matchRPC('kafa_discovery_settings');if(epoch!==discoveryEpoch)return;discoveryDisplay(cfg);if(cfg.active&&!cfg.on_hold)await refreshDiscovery();}catch(e){if(epoch===discoveryEpoch)me('discoveryStatus').textContent='Dengini Bul bağlantısı kurulamadı.';}}
@@ -861,4 +891,5 @@ document.addEventListener('touchend',e=>{
 </style>
 <style>.discovery-greeting{margin-top:14px;padding:16px;background:#f4edf7;border:1px solid #e1d2f5;border-radius:15px}.discovery-greeting h4{margin:0;font-size:18px;color:#5b427f}.discovery-greeting .match-secondary{display:block;width:100%;text-align:left;margin:8px 0;white-space:normal;border-radius:12px}.discovery-greeting .greeting-received{padding:12px;background:white;border-radius:12px;font-weight:700}</style>
 <style>.discovery-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:16px 0}.discovery-tabs button{background:#fff;border:1px solid #d8c9e4;border-radius:100px;padding:9px 13px;min-height:44px;font:inherit;font-size:13px;font-weight:700;color:#302039}.discovery-tabs button[aria-pressed="true"]{background:#302039;color:white;border-color:#302039}.discovery-group{margin:18px 0;padding-top:12px;border-top:1px solid #e1d2f5}.discovery-group>h3{font-size:18px;margin:0 0 5px}.discovery-group>p{margin:0 0 10px}</style>
+<style>.discovery-daily{padding:14px;margin-top:12px;border:1px solid #d8c9e4;border-radius:15px;background:white}.discovery-daily summary{min-height:44px;font-weight:800;color:#5b427f;cursor:pointer;padding:9px 0}.discovery-daily h4{font-size:19px;margin:10px 0}.discovery-daily button{display:block;width:100%;margin:8px 0;text-align:left;white-space:normal;border-radius:12px}.daily-pair-result{font-weight:800;color:#5b427f;background:#e9ddfb;border-radius:12px;padding:12px}</style>
 </body></html>
