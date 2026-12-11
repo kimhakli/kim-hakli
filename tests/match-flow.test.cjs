@@ -50,6 +50,7 @@ async function run(html) {
     const h=factory(async()=>success);h.setup(9);
     assert(h.me('matchFinish').disabled&&h.me('matchFeedFinish').disabled,'Finish must be disabled');
     assert(h.me('matchFeedHint').textContent==='1 ikilem kaldı.','Remaining count');
+    assert(h.me('matchPanelMeter').value===9&&h.me('matchFeedMeter').value===9,'Both meters must show 9');
     await h.finish();assert(count(h,'rpc')===0,'RPC must not run');
   }));
   results.push(await test('10/10 unlocks both finish buttons',async()=>{
@@ -68,7 +69,7 @@ async function run(html) {
   }));
   results.push(await test('duplicate requests blocked while pending',async()=>{
     let resolve;const h=factory(()=>new Promise(r=>{resolve=r;}));h.setup(10);
-    const first=h.finish();await h.finish();assert(count(h,'rpc')===1,'Only one RPC');
+    const first=h.finish();assert(h.me('matchFinish').textContent==='Sonuç hazırlanıyor…'&&h.me('matchFeedFinish').disabled,'Busy feedback');await h.finish();assert(count(h,'rpc')===1,'Only one RPC');
     resolve(success);await first;assert(count(h,'result')===1,'Only one result');
   }));
   results.push(await test('unavailable response does not display a result',async()=>{
@@ -83,7 +84,7 @@ async function run(html) {
   results.push(await test('stale response after account reset ignored',async()=>{
     let resolve;const h=factory(()=>new Promise(r=>{resolve=r;}));h.setup(10);
     const first=h.finish();h.resetMatchUI();resolve(success);await first;
-    assert(count(h,'result')===0&&!h.state().matchBusy,'Stale response must not render');
+    assert(count(h,'result')===0&&!h.state().matchBusy&&h.me('matchFinish').disabled,'Stale response must not render');
   }));
   results.push(await test('new invite clears token without deleting votes',async()=>{
     const h=factory(async()=>success);h.setup(10);await h.finish();h.startOwnMatch();
