@@ -545,8 +545,8 @@ function showMatchResult(result){
  const canvas=document.createElement('div');canvas.className='match-story-viewport';canvas.setAttribute('aria-live','polite');const controls=document.createElement('div');controls.className='match-story-controls';
  const previous=discoveryButton('←',()=>{page=Math.max(0,page-1);paint();});previous.setAttribute('aria-label','Önceki kart');const next=discoveryButton('Sonraki →',()=>{page=Math.min(2,page+1);paint();},true);
  const indicator=document.createElement('span');indicator.className='match-story-indicator';controls.append(previous,indicator,next);
- let shareFile=null;let paintVersion=0;const share=discoveryButton('Kartı paylaş ↗',()=>shareMatchImage(shareFile,d),true);const linkShare=discoveryButton('Metin ve bağlantı paylaş',()=>shareMatchScore(d));const save=discoveryButton('Bu kartı indir',()=>downloadMatchCard(d,page));const actions=document.createElement('div');actions.className='match-result-actions';actions.append(share,save,linkShare);
- function paint(){d.names=consent.checked?fields.map(f=>cleanMatchName(f.value)):['',''];canvas.replaceChildren();const preview=document.createElement('canvas');preview.width=1080;preview.height=1920;preview.setAttribute('role','img');preview.setAttribute('aria-label',matchDisplayNames(d)+'. '+(page===0?d.title+', yüzde '+d.count*10+' cevap benzerliği':page===1?'Konulara göre ortak ve farklı cevaplar':'Ortak değerler ve sohbet sorusu'));drawMatchCard(preview,d,page);canvas.append(preview);const version=++paintVersion;shareFile=null;share.disabled=true;preview.toBlob(blob=>{if(version!==paintVersion)return;shareFile=blob&&typeof File==='function'?new File([blob],'kafadengi-ikili-'+(page+1)+'.png',{type:'image/png'}):null;share.disabled=false;},'image/png');indicator.textContent=(page+1)+' / 3';previous.disabled=page===0;next.disabled=page===2;next.textContent=page===2?'Son kart':'Sonraki →';}
+ let shareFile=null;let paintVersion=0;const share=discoveryButton('Kartı paylaş ↗',()=>shareMatchImage(shareFile),true);const linkShare=discoveryButton('Metin ve bağlantı paylaş',()=>shareMatchScore(d));const save=discoveryButton('Bu kartı indir',()=>downloadMatchCard(d,page));const actions=document.createElement('div');actions.className='match-result-actions';const copyLink=discoveryButton('Site bağlantısını kopyala',()=>copyDilemmaShare(publicShareURL(),'Site bağlantısı kopyalandı.'));actions.append(share,save,linkShare,copyLink);
+ function paint(){d.names=consent.checked?fields.map(f=>cleanMatchName(f.value)):['',''];canvas.replaceChildren();const preview=document.createElement('canvas');preview.width=1080;preview.height=1920;preview.setAttribute('role','img');preview.setAttribute('aria-label',matchDisplayNames(d)+'. '+(page===0?d.title+', yüzde '+d.count*10+' cevap benzerliği':page===1?'Konulara göre ortak ve farklı cevaplar':'Ortak değerler ve sohbet sorusu'));drawMatchCard(preview,d,page);canvas.append(preview);const version=++paintVersion;shareFile=null;share.disabled=true;preview.toBlob(blob=>{if(version!==paintVersion)return;shareFile=blob?makeShareImage(blob,'kafadengi-ikili-'+(page+1)+'.png'):null;share.disabled=!shareFile;},'image/png');indicator.textContent=(page+1)+' / 3';previous.disabled=page===0;next.disabled=page===2;next.textContent=page===2?'Son kart':'Sonraki →';}
  fields.forEach(f=>f.addEventListener('input',paint));consent.addEventListener('change',paint);
  const desc=document.createElement('div');desc.className='match-readable';const h=document.createElement('h3');h.textContent=d.title;const p=document.createElement('p');p.textContent=d.line+' '+d.count+' aynı, '+(10-d.count)+' farklı cevap.';desc.append(h,p);
  for(const t of d.topics){const item=document.createElement('p');item.textContent=t.name+': '+t.same+' / '+t.total+' aynı cevap, '+(t.total-t.same)+' farklı.';desc.append(item);}
@@ -726,15 +726,13 @@ me('discoveryLogin').onclick=()=>me('accountOpen').click();
 me('discoveryRefresh').onclick=refreshDiscovery;
 me('discoveryForm').onsubmit=async e=>{e.preventDefault();if(discoveryBusy)return;const epoch=discoveryEpoch,active=me('discoveryConsent').checked,adult=me('discoveryAdult').checked;if(active&&!adult){showToast('Eşleşmeler için 18 yaş ve üzeri olmalısın.');return;}if(active&&myAnswerCount()<20){showToast('Önce en az 20 ikilemi cevapla.');return;}discoveryBusy=true;me('discoverySave').disabled=true;try{const cfg=await matchRPC('kafa_discovery_save_v2',{p_active:active,p_adult:adult,p_purpose:me('discoveryPurpose').value,p_country:me('discoveryCountry').value,p_scope:me('discoveryScope').value,p_city_code:me('discoveryCity').value?Number(me('discoveryCity').value):null,p_city_only:me('discoveryCityOnly').checked});if(epoch!==discoveryEpoch)return;discoveryDisplay(cfg);if(cfg.active)await refreshDiscovery();else me('discoveryStatus').textContent='Profilin kapatıldı. Artık eşleşmelerde görünmüyorsun.';showToast('Tercihlerin kaydedildi.');}catch(e){if(epoch===discoveryEpoch)showToast(/Profile under moderation/i.test(e.message)?'Profilin incelemede. Şimdilik eşleşmeleri açamazsın.':'Tercihler kaydedilemedi. Üyeliğini ve cevap sayını kontrol et.');}finally{if(epoch===discoveryEpoch){discoveryBusy=false;me('discoverySave').disabled=false;}}};
 
-async function shareMatchImage(file,d){
- if(file&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
-  try{if(navigator.canShare({files:[file]})){await navigator.share({files:[file]});void recordUsage('match_share');return;}}catch(e){if(e.name==='AbortError')return;}
- }
- if(file){const url=URL.createObjectURL(file);const a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);showToast('Görsel indirildi. Instagram hikâyene galeriden ekleyebilirsin.');}
- else{showToast('Görsel paylaşımı desteklenmiyor. Bu kartı indir seçeneğini kullan.');}
-}
+function publicShareURL(){return location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/');}
+function makeShareImage(blob,filename){let file=null;try{if(typeof File==='function')file=new File([blob],filename,{type:'image/png'});}catch(e){}return {blob,filename,file};}
+async function tryNativeImageShare(entry){if(!entry?.file||typeof navigator.share!=='function'||typeof navigator.canShare!=='function')return 'fallback';try{if(!navigator.canShare({files:[entry.file]}))return 'fallback';await navigator.share({files:[entry.file]});return 'shared';}catch(e){return e?.name==='AbortError'?'cancelled':'fallback';}}
+function downloadShareImage(entry){if(!entry?.blob)return false;const url=URL.createObjectURL(entry.blob),a=document.createElement('a');try{a.href=url;a.download=entry.filename;document.body.append(a);a.click();return true;}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}}
+async function shareMatchImage(entry){if(!entry?.blob){showToast('Kart henüz hazır değil. Bu kartı indir seçeneğini kullan.');return;}const status=await tryNativeImageShare(entry);if(status==='shared'){void recordUsage('match_share');return;}if(status==='cancelled')return;try{if(downloadShareImage(entry))showToast('Kart indirilmeye hazır. Instagram hikâyene galerinden ekleyebilirsin.');}catch(e){showToast('Görsel indirilemedi. Tekrar dene.');}}
 async function shareMatchScore(d){
- const url=location.origin+location.pathname;const msg=matchDisplayNames(d)+' · '+d.title+'! 10 ikilemde %'+d.count*10+' cevap benzerliği. Senin ikilin nasıl?';
+ const url=publicShareURL();const msg=matchDisplayNames(d)+' · '+d.title+'! 10 ikilemde %'+d.count*10+' cevap benzerliği. Senin ikilin nasıl?';
  try{if(navigator.share){await navigator.share({title:'Kafadengi · Kafa uyumu',text:msg,url});void recordUsage('match_share');}else{await navigator.clipboard.writeText(msg+' '+url);void recordUsage('match_share');showToast('Paylaşım metni kopyalandı.');}}catch(e){if(e.name!=='AbortError')showToast('Paylaşım açılamadı.');}
 }
 function drawMatchCard(c,d,page){
@@ -779,7 +777,7 @@ function drawMatchCard(c,d,page){
    rect(80,1140,920,400,ink,32);word('BİZE ÖZEL SOHBET SORUSU',120,1210,29,lilac,750);lines(d.prompt,120,1300,46,white,750,820,1.13);
  }
  rule(1630,page===0?lilac:ink);word('10 ortak ikilem · Kaçında aynı düşündük?',80,1690,29,fg,650,920);
- word('Sen de ikilini keşfet: kimhakli.github.io/kim-hakli/',80,1740,27,fg,650,920);
+ word('Sen de ikilini keşfet: '+publicShareURL().replace(/^https?:\/\//,''),80,1740,27,fg,650,920);
 }
 function downloadMatchCard(d,page){
  const c=document.createElement('canvas');c.width=1080;c.height=1920;drawMatchCard(c,d,page);
@@ -870,16 +868,14 @@ function preparePortraitShare(p,force=false){
  if(artUrl)art=await new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=artUrl;});
  if(portraitShareCache!==entry)return;paintPortraitCard(g,m,layout,art);
  const blob=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('PNG unavailable')),'image/png'));
- if(portraitShareCache!==entry)return;entry.blob=blob;entry.filename='kafadengi-pusulam-'+m.format+'.png';entry.file=typeof File==='function'?new File([blob],entry.filename,{type:'image/png'}):null;entry.url=URL.createObjectURL(blob);entry.ready=true;
+ if(portraitShareCache!==entry)return;Object.assign(entry,makeShareImage(blob,'kafadengi-pusulam-'+m.format+'.png'));entry.url=URL.createObjectURL(blob);entry.ready=true;
  const img=me('portraitPreview');img.src=entry.url;img.hidden=false;me('portraitDownload').disabled=false;me('portraitPreviewStatus').textContent='Kart hazır. Bu görsel paylaşılır.';
  }catch(e){if(portraitShareCache===entry){clearPortraitCache();me('portraitPreviewStatus').textContent='Kart hazırlanamadı. Biçimi değiştirip tekrar dene.';}}};void finish();
 }
 function downloadPortraitCard(entry){if(!entry?.ready||entry!==portraitShareCache){showToast('Kart henüz hazır değil.');return;}const url=URL.createObjectURL(entry.blob),a=document.createElement('a');a.href=url;a.download=entry.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);showToast('Pusula kartın indirildi.');}
 async function sharePortraitImage(entry){
  if(!entry?.ready||entry!==portraitShareCache){showToast('Kart henüz hazır değil.');return;}
- if(entry.file&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'){
- try{if(navigator.canShare({files:[entry.file]})){await navigator.share({files:[entry.file]});void recordUsage('portrait_share');return;}}catch(e){if(e.name==='AbortError')return;}
- }
+ const status=await tryNativeImageShare(entry);if(status==='shared'){void recordUsage('portrait_share');return;}if(status==='cancelled'||entry!==portraitShareCache)return;
  downloadPortraitCard(entry);
 }
 function portraitShareMessage(p){return 'Kafadengi Pusulam: “'+p.title+'”. '+p.total+' ikilem cevabımdan çıkan eğlenceli bir değer portresi. Senin Pusulan nasıl?';}
@@ -887,12 +883,12 @@ me('portraitShareOpen').onclick=()=>{preparePortraitShare(currentPortrait,true);
 for(const id of ['portraitFormat','portraitIncludeValues','portraitIncludePeer'])me(id).onchange=()=>preparePortraitShare(currentPortrait,true);
 me('portraitDownload').onclick=()=>downloadPortraitCard(portraitShareCache);
 document.querySelectorAll('[data-social]').forEach(b=>b.onclick=async()=>{
- if(!currentPortrait)return;const url=location.origin+location.pathname,msg=portraitShareMessage(currentPortrait);
+ if(!currentPortrait)return;const url=publicShareURL(),msg=portraitShareMessage(currentPortrait);
  if(b.dataset.social==='whatsapp'){window.open('https://wa.me/?text='+encodeURIComponent(msg+' '+url),'_blank','noopener,noreferrer');return;}
  if(b.dataset.social!=='instagram')return;
  me('instagramHelp').hidden=false;me('storyLinkStatus').textContent='';preparePortraitShare(currentPortrait,true);await sharePortraitImage(portraitShareCache);
 });
-me('copyStoryLink').onclick=async()=>{const url=location.origin+location.pathname,status=me('storyLinkStatus');try{await navigator.clipboard.writeText(url);status.textContent='Bağlantı kopyalandı.';}catch(e){status.textContent=url;}};
+me('copyStoryLink').onclick=async()=>{const url=publicShareURL(),status=me('storyLinkStatus');try{await navigator.clipboard.writeText(url);status.textContent='Bağlantı kopyalandı.';}catch(e){status.textContent=url;}};
 
 let recoveryMode=false,accountBusy=false,accountIsMember=false;const pendingVotes=new Set();function hasAnswer(id){const v=votesLocal[id];const c=typeof v==='number'?v:v?.choice;return Number.isInteger(c)&&c>=0&&c<=3;}
 const screenIds=['feedPanel','profilePanel','matchPanel','regionPanel','discoveryPanel'];
