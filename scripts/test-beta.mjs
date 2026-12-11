@@ -17,6 +17,12 @@ function testBeta(html,admin){
  const pick=new Function("const QUICK_ROUND_SIZE=10;"+section(html,"function chooseQuickRound(","function quickRoundRows(")+"return chooseQuickRound;")();
  const first=pick(catalog,day,()=>false);check(first.length===10,"First round size");check(first.every(c=>c.publishedAt<=day),"Future question selected");check(new Set(first.map(c=>c.id)).size===10,"Duplicate round item");check(first[0].publishedAt===day,"Today's questions not first");
  const used=new Set(first.map(c=>c.id));const next=pick(catalog,day,id=>used.has(id));check(next.length===10&&!next.some(c=>used.has(c.id)),"Round repetition");check(pick(catalog,day,()=>true).length===0,"Exhausted catalog repeats");check(pick(catalog,day,id=>id!==first[0].id).length===1,"Small pool not respected");check(pick(catalog,day,()=>false,"turkiye").every(c=>c.region==="turkiye"),"Region filter ignored");
+ const saved=new Function("const QUICK_ROUND_SIZE=10;"+section(html,"function validateSavedRound(","function readQuickRound(")+"return validateSavedRound;")();
+ const round={owner:"test-a",day,filter:"all",ids:first.map(c=>c.id)};
+ const restore=(raw,owner=round.owner,date=day,answered=id=>id===first[0].id)=>saved(raw,owner,date,"all",catalog,answered);
+ check(!!restore(round),"Partial round cannot resume");check(!restore(round,"test-b"),"Cross-account round leakage");check(!restore({...round,ids:[first[0].id,first[0].id]}),"Duplicate saved ID");check(!restore(round,round.owner,day,()=>true),"Completed round restored");check(!restore(round,round.owner,"2099-01-01"),"Stale round restored");
+ const edition=new Function(section(html,"function dailyEdition(","function updateDailyEdition(")+"return dailyEdition;")();
+ const todays=catalog.filter(c=>c.publishedAt===day);check(edition(catalog,day,()=>false).remaining===todays.length&&edition(catalog,day,()=>true).remaining===0,"Daily new question count");
  const journey=new Function(section(html,"function journeyProgress(","function updateDiscoveryJourney(")+"return journeyProgress;")();
  for(const count of [0,1,4,9,10,19,20,40])check(journey(count).every(x=>x.remaining===Math.max(0,x.target-count)&&x.reached===(count>=x.target)),"Progress milestone");
  const choice=new Function(section(html,"function shareChoiceLabel(","function socialResultSnapshot(")+"return shareChoiceLabel;")();
