@@ -861,16 +861,16 @@ async function downloadDilemmaPoster(c,button,choice=null){
  if(button.disabled)return;button.disabled=true;const previous=button.textContent;button.textContent='Kart hazırlanıyor…';
  try{
   const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
-  const title=posterTextPlan(ctx,c.title,944,230,62,38,800),a=posterTextPlan(ctx,c.a,864,132,38,26,650),b=posterTextPlan(ctx,c.b,864,132,38,26,650);
+  const title=posterTextPlan(ctx,c.title,690,225,58,36,800),story=posterTextPlan(ctx,c.story,944,195,38,27,500),a=posterTextPlan(ctx,c.a,864,132,38,26,650),b=posterTextPlan(ctx,c.b,864,132,38,26,650);
   const art=await posterImage(dilemmaSpotArt[c.id]||fallbackDilemmaArt);ctx.fillStyle='#302039';ctx.fillRect(0,0,1080,1350);
   ctx.fillStyle='#FFF9F2';ctx.font='800 58px system-ui, sans-serif';ctx.textBaseline='top';ctx.fillText('kafadengi.',68,52);
   ctx.fillStyle='#D9C8FF';ctx.font='700 27px system-ui, sans-serif';ctx.textAlign='right';ctx.fillText('İKİLEM #'+String(c.id).padStart(3,'0'),1012,76);ctx.textAlign='left';
   ctx.font='700 24px system-ui, sans-serif';ctx.fillText(c.cat.toLocaleUpperCase('tr-TR')+'  ·  '+dateLabel(c.publishedAt),68,136);
-  ctx.drawImage(art,340,189,400,300);posterPaintText(ctx,title,68,510,'#FFF9F2');
+  ctx.drawImage(art,782,207,230,172);posterPaintText(ctx,title,68,195,'#FFF9F2');posterPaintText(ctx,story,68,445,'#F0E7F5');
   const card=(y,letter,plan,color)=>{ctx.fillStyle=color;ctx.fillRect(68,y,944,190);ctx.fillStyle='#302039';ctx.font='800 25px system-ui, sans-serif';ctx.fillText(letter,106,y+15);posterPaintText(ctx,plan,106,y+50,'#302039');};
-  card(755,'A TARAFI',a,'#FF9A85');card(961,'B TARAFI',b,'#B9A5F6');
-  ctx.fillStyle='#FFF9F2';ctx.font='800 33px system-ui, sans-serif';ctx.fillText(shareChoiceLabel(choice)||'Sen hangi taraftasın?',68,1190);
-  ctx.fillStyle='#D9C8FF';ctx.font='500 25px system-ui, sans-serif';ctx.fillText('Kafadengi • İkilemi cevapla, kendini keşfet.',68,1247);
+  card(660,'A TARAFI',a,'#FF9A85');card(865,'B TARAFI',b,'#B9A5F6');
+  ctx.fillStyle='#FFF9F2';ctx.font='800 33px system-ui, sans-serif';ctx.fillText(shareChoiceLabel(choice)||'Sen hangi taraftasın?',68,1080);
+  ctx.fillStyle='#D9C8FF';ctx.font='500 25px system-ui, sans-serif';ctx.fillText('A · B · İkisi de haksız · Eksik bilgi var',68,1134);ctx.fillText(c.sourceType==='Kafadengi · Özgün senaryo'?'Kurgusal gündelik ikilem':'Bağlam ve kaynak: ilgili ikilem sayfası',68,1174);const address=location.host+location.pathname.replace(/index\.html$/,'').replace(/\/$/,'');const linkPlan=posterTextPlan(ctx,address,944,52,30,20,750);posterPaintText(ctx,linkPlan,68,1240,'#FFF9F2');
   const blob=await new Promise((resolve,reject)=>canvas.toBlob(x=>x?resolve(x):reject(Error('PNG unavailable')),'image/png'));
   const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='kafadengi-ikilem-'+String(c.id).padStart(3,'0')+'.png';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);showToast('Görsel hazır. Instagram’da paylaşabilir, bağlantıyı ayrıca ekleyebilirsin.');
  }catch(e){showToast('Görsel hazırlanamadı. Tekrar deneyebilirsin.');}finally{button.disabled=false;button.textContent=previous;}
@@ -892,7 +892,14 @@ async function downloadDilemmaResult(c,button){
 }
 
 function dilemmaShareURL(c){const base=location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/');return previewStoryIds.has(c.id)?base+'ikilem/'+c.id+'/':base+'#ikilem-'+c.id;}
-function dilemmaSocialText(c,full=false,choice=null){const selected=shareChoiceLabel(choice);const middle=selected?'\n\n'+selected:'';return full?c.title+'\n\nA — '+c.a+'\nB — '+c.b+middle+'\n\nSen hangi taraftasın? A, B, ikisi de haksız veya eksik bilgi var. Nedenini yorumlara yaz.\n#Kafadengi #Gününİkilemi':c.title+middle+'\n\nSen hangi taraftasın? Neden? #Kafadengi';}
+function dilemmaSocialText(c,full=false,choice=null){
+ const selected=shareChoiceLabel(choice),middle=selected?'\n\n'+selected:'';
+ const source=(c.sourceType||'Kaynak: Ekşi Sözlük')+' · '+c.sourceLabel;
+ if(full)return c.title+'\n\n'+c.story+'\n\nA — '+c.a+'\nB — '+c.b+middle+'\n\nSen hangi taraftasın? A, B, ikisi de haksız veya eksik bilgi var.\n\n'+source+'\n\n'+dilemmaShareURL(c)+'\n#Kafadengi #Gününİkilemi';
+ const tail=middle+'\n\nSen olsan? #Kafadengi';
+ const withStory=c.title+'\n\n'+c.story+tail;
+ return Array.from(withStory).length<=240?withStory:c.title+tail;
+}
 function dilemmaXURL(c,choice=null){return 'https://twitter.com/intent/tweet?text='+encodeURIComponent(dilemmaSocialText(c,false,choice))+'&url='+encodeURIComponent(dilemmaShareURL(c));}
 async function copyDilemmaShare(text,message){
  try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);}else{const input=document.createElement('textarea');input.value=text;input.style.position='fixed';input.style.opacity='0';document.body.append(input);input.select();const copied=document.execCommand('copy');input.remove();if(!copied)throw Error('Copy unavailable');}showToast(message);}catch(e){showToast('Kopyalama yapılamadı. Metni seçerek kopyalayabilirsin.');}
