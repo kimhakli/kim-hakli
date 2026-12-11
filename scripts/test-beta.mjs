@@ -48,8 +48,24 @@ function testBeta(html,admin){
  check(html.includes("canvas.width=1080;canvas.height=1920;")&&html.includes("data-story-poster"),"Story format missing");
  check(html.indexOf('id="feed"')<html.indexOf('id="sharedContinue"'),"Shared onboarding before question");
 
+
+ const portrait=new Function(section(html,"const traitInfo=","const votesLocal=")+section(html,"const profilePairs=","const additionalPeers=")+section(html,"function historicalPeer(","function peerCollection(")+section(html,"function posterLines(","function posterImage(")+section(html,"const portraitAccents=","function clearPortraitCache(")+"return {portraitExportModel,portraitCardLayout,personaDetails,profilePairs};")();
+ const keys=Object.keys(portrait.personaDetails);let portraitCombinations=0;
+ function testPortrait(p){for(const format of ["story","post"])for(const values of [true,false])for(const peer of [true,false]){
+ const m=portrait.portraitExportModel(p,{format,values,peer});check(!!m,"Valid portrait rejected");check(m.width===1080&&m.height===(format==="post"?1350:1920),"Portrait format");
+ check(!JSON.stringify(m).includes("PRIVATE_TEST")&&(!values?m.values.length===0:m.values.every(x=>x.percent===Math.round(x.count*100/p.total)))&&(!peer?m.peer===null:!!m.peer),"Portrait export privacy or percentage");
+ const ctx={font:"",measureText(t){return {width:Array.from(t).length*Number(this.font.match(/(\d+)px/)[1])*.62};}};
+ const l=portrait.portraitCardLayout(ctx,m,"kimhakli.github.io/kim-hakli");
+ check(l.titleY+l.title.lines.length*l.title.lineHeight<=l.quoteY&&l.quoteY+l.quote.lines.length*l.quote.lineHeight<=l.top+456&&l.peerY+205<=l.footerY&&l.footerY+130<=m.height,"Portrait estimated overflow");
+ portraitCombinations++;
+ }}
+ for(const top of keys)for(const second of [null,...keys.filter(k=>k!==top)]){const ranked=second?[top,second]:[top],title=second?portrait.profilePairs[[top,second].sort().join("|")]:portrait.personaDetails[top][0];check(!!title,"Portrait pair title missing");testPortrait({title,quote:portrait.personaDetails[top][1],total:second?10:4,top,ranked,scores:second?{[top]:7,[second]:3}:{[top]:4},stage:second?"Gelişen portre":"İlk izlenim",privateNote:"PRIVATE_TEST",email:"PRIVATE_TEST"});}
+ testPortrait({title:"Çok Yönlü Kaşif",quote:"Her ikilemin kendi cevabı var.",top:"empathy",tie:true,total:4,ranked:["empathy","autonomy","critical","fairness"],scores:{empathy:1,autonomy:1,critical:1,fairness:1},stage:"İlk izlenim"});
+ testPortrait({title:"Çok Yönlü Kaşif",quote:"Her ikilemin kendi cevabı var.",top:"empathy",tie:true,total:96,ranked:keys,scores:Object.fromEntries(keys.map(k=>[k,12])),stage:"Geniş portre"});
+ check(portrait.portraitExportModel({total:3})===null,"Portrait generated below threshold");
+
  check(html.indexOf('id="feed"')<html.indexOf('id="discoveryJourney"')&&html.indexOf('id="feed"')<html.indexOf('id="feedOptions"'),"First question displaced by secondary content");
- return {stories:catalog.length,roundSize:first.length,shareVariants,estimatedPosterLayouts:catalog.length,estimatedStoryLayouts:catalog.length,sharedPublicationGate:true,dom,firstQuestionOrder:true};
+ return {stories:catalog.length,roundSize:first.length,shareVariants,estimatedPosterLayouts:catalog.length,estimatedStoryLayouts:catalog.length,sharedPublicationGate:true,portraitCombinations,dom,firstQuestionOrder:true};
 }
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');

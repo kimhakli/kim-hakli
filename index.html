@@ -815,7 +815,7 @@ function portraitExportModel(p,{format='story',values=true,peer=true}={}){
 }
 function portraitCardLayout(ctx,m,address){
  const story=m.format==='story',top=story?230:55;
- const title=posterTextPlan(ctx,m.title,944,172,70,44,800),quote=posterTextPlan(ctx,'“'+m.quote+'”',944,128,40,28,600);
+ const title=posterTextPlan(ctx,m.title,944,172,70,44,800),quote=posterTextPlan(ctx,'“'+m.quote+'”',944,112,40,28,600);
  const peer=m.peer?posterTextPlan(ctx,m.peer.name,680,78,42,28,800):null;
  const url=posterTextPlan(ctx,address,944,48,28,18,650);
  return {top,title,quote,peer,url,titleY:top+150,quoteY:top+337,valuesY:top+492,peerY:top+(story?815:746),footerY:story?1540:1180};
@@ -829,7 +829,7 @@ function paintPortraitCard(g,m,layout,art){
  g.fillStyle=m.accent;g.font='750 27px system-ui, sans-serif';g.fillText('BENİM PUSULAM · '+m.total+' CEVAP',68,top+91);
  posterPaintText(g,title,68,titleY,'#FFF9F2');posterPaintText(g,quote,68,quoteY,'#F0E7F5');
  g.fillStyle='#D9C8FF';g.font='700 24px system-ui, sans-serif';g.fillText(m.stage.toLocaleUpperCase('tr-TR'),68,top+456);
- if(m.values.length){g.font='750 26px system-ui, sans-serif';g.fillStyle='#FFB5A6';g.fillText('ÖNE ÇIKAN DEĞERLERİM',68,valuesY);
+ if(m.values.length){g.font='750 26px system-ui, sans-serif';g.fillStyle='#FFB5A6';g.fillText('ÖNE ÇIKAN DEĞERLERİM · CEVAPLARIMIN PAYI',68,valuesY);
  m.values.forEach((v,i)=>{const y=valuesY+44+i*62;g.font='700 28px system-ui, sans-serif';g.fillStyle='#FFF9F2';g.fillText(v.label,68,y);g.textAlign='right';g.fillText('%'+v.percent,1012,y);g.textAlign='left';g.fillStyle='#51425E';g.fillRect(68,y+38,944,9);g.fillStyle=v.color;g.fillRect(68,y+38,944*v.count/m.total,9);});}
  else{g.fillStyle=m.accent;g.font='750 34px system-ui, sans-serif';g.fillText('Kendini tanı. Dengini bul.',68,valuesY+55);}
  if(m.peer){g.fillStyle='#493451';g.fillRect(68,peerY,944,205);g.fillStyle='#FFB5A6';g.font='750 23px system-ui, sans-serif';g.fillText('TARİHTEN FİKİRDAŞIM',92,peerY+18);posterPaintText(g,peer,92,peerY+57,'#FFF9F2');g.fillStyle='#D9C8FF';g.font='500 24px system-ui, sans-serif';g.fillText('Değerlerimden ilham alan eşleşme',92,peerY+151);if(art)g.drawImage(art,825,peerY+13,147,178);}
@@ -838,7 +838,7 @@ function paintPortraitCard(g,m,layout,art){
 }
 function clearPortraitCache(){if(portraitShareCache?.url)URL.revokeObjectURL(portraitShareCache.url);portraitShareCache=null;const img=me('portraitPreview');img.hidden=true;img.removeAttribute('src');me('portraitDownload').disabled=true;}
 function preparePortraitShare(p,force=false){
- const editor=me('socialShare');if(!p){clearPortraitCache();me('portraitPreviewStatus').textContent='';return;}
+ if(!p){clearPortraitCache();me('portraitPreviewStatus').textContent='';return;}
  const m=portraitExportModel(p,{format:me('portraitFormat').value,values:me('portraitIncludeValues').checked,peer:me('portraitIncludePeer').checked});
  const key=JSON.stringify(m);
  if(portraitShareCache?.key===key)return;
