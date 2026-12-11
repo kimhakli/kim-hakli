@@ -10,7 +10,7 @@ Kendini tanı. Dengini bul. ↓
 
 Instagram bio: https://kafadengi.app/?utm_source=instagram&utm_medium=organic_social&utm_campaign=launch
 TikTok bio: https://kafadengi.app/?utm_source=tiktok&utm_medium=organic_social&utm_campaign=launch
-UTM sadece kanal/kampanya etiketi; kullanıcı kimliği, cevap veya davet kodu ekleme. Analitik panelinin UTM raporlama desteği ayrıca doğrulanmalı.
+UTM sadece kanal/kampanya etiketi; kullanıcı kimliği, cevap veya davet kodu ekleme. Analitik panelinin UTM raporlama desteği ayrıca doğrulanmalı. İkilem bağlantılarında UTM parametreleri # işaretinden önce yer alır. Örnek: https://kafadengi.app/?utm_source=instagram&utm_medium=organic_social&utm_campaign=launch#ikilem-61 . Önizleme sayfaları aynı izinli kampanya etiketlerini ana sayfaya taşır; başka sorgu parametreleri taşınmaz.
 
 Marka iletişiminde “reklamsız” ifadesi kullanılmaz; ilk aşamada reklam gösterilmemesi kalıcı bir kullanıcı vaadi değildir.
 

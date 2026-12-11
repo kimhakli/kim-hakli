@@ -2,6 +2,22 @@
 // Publish only explicit public assets, never the entire repository.
 const fs=require('node:fs');
 const path=require('node:path');
+// Preserve only public launch labels, not arbitrary query data.
+function launchRedirect(id,search){
+ const allowed={utm_source:['instagram','tiktok','whatsapp'],utm_medium:['organic_social'],utm_campaign:['launch']};
+ const found={};
+ for(const part of String(search||'').replace(/^\?/,'').split('&')){
+  const pos=part.indexOf('=');if(pos<0)continue;
+  try{const key=decodeURIComponent(part.slice(0,pos)),value=decodeURIComponent(part.slice(pos+1));if(Object.prototype.hasOwnProperty.call(allowed,key)&&allowed[key].includes(value)&&!Object.prototype.hasOwnProperty.call(found,key))found[key]=value;}catch(e){}
+ }
+ const query=Object.keys(allowed).filter(k=>found[k]).map(k=>k+'='+encodeURIComponent(found[k])).join('&');
+ return '../../'+(query?'?'+query:'')+'#ikilem-'+id;
+}
+function preparePreview(content,id){
+ const old="<script>location.replace('../../#ikilem-"+id+"');</script>";
+ const next='<script>const target=('+launchRedirect.toString()+')('+id+',location.search);const link=document.querySelector(\'a[href="../../#ikilem-'+id+'"]\');if(link)link.setAttribute("href",target);location.replace(target);</script>';
+ return content.replace(old,next);
+}
 function build(root, io=fs){
  const out=path.join(root,'dist');
  const old='https://kimhakli.github.io/kim-hakli/';
@@ -29,6 +45,7 @@ function build(root, io=fs){
   if(rel.startsWith('ikilem/')) {
    // Only replace known old absolute domain references; keep relative navigation intact.
    content=content.split(old).join(domain);
+   content=preparePreview(content,Number(rel.split('/')[1]));
    if(!content.includes('rel="canonical" href="'+domain+rel.replace('index.html','')+'"'))throw Error('Unexpected canonical: '+rel);
   }
   return {rel,content};
@@ -43,4 +60,4 @@ function build(root, io=fs){
  return files.length;
 }
 if(require.main===module)console.log('Cloudflare Pages: '+build(path.resolve(__dirname,'..'))+' public files prepared.');
-module.exports={build};
+module.exports={build,launchRedirect,preparePreview};
