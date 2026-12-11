@@ -7,11 +7,12 @@ Bio:
 Sen olsan ne yapardın?
 Her gün 2 yeni ikilem.
 Kendini tanı. Dengini bul. ↓
-Ücretsiz · Reklamsız
 
 Instagram bio: https://kafadengi.app/?utm_source=instagram&utm_medium=organic_social&utm_campaign=launch
 TikTok bio: https://kafadengi.app/?utm_source=tiktok&utm_medium=organic_social&utm_campaign=launch
 UTM sadece kanal/kampanya etiketi; kullanıcı kimliği, cevap veya davet kodu ekleme. Analitik panelinin UTM raporlama desteği ayrıca doğrulanmalı.
+
+Marka iletişiminde “reklamsız” ifadesi kullanılmaz; ilk aşamada reklam gösterilmemesi kalıcı bir kullanıcı vaadi değildir.
 
 ## Görsel/video formatı
 9:16, 1080×1920; üstte Kafadengi, ana soruda büyük metin, A/B iki eşdeğer alan, alt kısımda kafadengi.app. Mor #292038, lila #B9A5F6, açık #F4EDF7, vurgu #7954A8; metin kontrastı ve güvenli alanı kontrol et. 12–18 saniye: 0–3 soru, 3–10 seçenekler, 10–15 çağrı. Sessiz izlemeye uygun metin, özgün veya lisanslı ses; ticari müzik kullanım şartlarını kontrol et. Gerçek oy verisi yoksa yüzde gösterme. A/B kısa metinleri özgün ikilemin anlamını korur; tam metin sitede.
