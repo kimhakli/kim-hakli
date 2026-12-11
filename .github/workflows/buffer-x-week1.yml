@@ -1,0 +1,31 @@
+name: Kafadengi X - first week
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview (read only) or schedule
+        required: true
+        default: preview
+        type: choice
+        options:
+          - preview
+          - schedule
+permissions:
+  contents: read
+concurrency:
+  group: kafadengi-buffer-x
+  cancel-in-progress: false
+jobs:
+  queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check or create X posts
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_MODE: ${{ inputs.mode }}
+        run: node scripts/buffer-x-week1.cjs
