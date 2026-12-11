@@ -37,8 +37,19 @@ function testBeta(html,admin){
  for(const c of catalog)for(const [key,width,height,max,min,weight] of [["title",690,225,58,36,800],["story",944,195,38,27,500],["a",864,132,38,26,650],["b",864,132,38,26,650]]){
  const ctx={font:"",measureText(t){return {width:Array.from(t).length*Number(this.font.match(/(\d+)px/)[1])*.62};}};
  const p=layout(ctx,c[key],width,height,max,min,weight);check(p.lines.length*p.lineHeight<=height,"Approximate poster overflow "+c.id);}
+
+ const published=new Function(section(html,"function publishedStory(","function goToStory(")+"return publishedStory;")();
+ const pub=catalog.find(c=>c.publishedAt<=day),future=catalog.find(c=>c.publishedAt>day);
+ check(published(catalog,pub.id,day)?.id===pub.id,"Shared published story inaccessible");
+ check(!published(catalog,-1,day),"Unknown shared story accepted");
+ if(future)check(!published(catalog,future.id,day),"Future shared story exposed");
+ const storyPlan=new Function(section(html,"function posterLines(","function posterImage(")+section(html,"function storyPosterPlans(","async function downloadDilemmaStory(")+"return storyPosterPlans;")();
+ for(const c of catalog){const ctx={font:"",measureText(t){return {width:Array.from(t).length*Number(this.font.match(/(\d+)px/)[1])*.62};}};const p=storyPlan(ctx,c);check(p.title.lines.length*p.title.lineHeight<=240&&p.story.lines.length*p.story.lineHeight<=220&&p.a.lines.length*p.a.lineHeight<=150&&p.b.lines.length*p.b.lineHeight<=150,"Story poster estimated overflow "+c.id);}
+ check(html.includes("canvas.width=1080;canvas.height=1920;")&&html.includes("data-story-poster"),"Story format missing");
+ check(html.indexOf('id="feed"')<html.indexOf('id="sharedContinue"'),"Shared onboarding before question");
+
  check(html.indexOf('id="feed"')<html.indexOf('id="discoveryJourney"')&&html.indexOf('id="feed"')<html.indexOf('id="feedOptions"'),"First question displaced by secondary content");
- return {stories:catalog.length,roundSize:first.length,shareVariants,estimatedPosterLayouts:catalog.length,dom,firstQuestionOrder:true};
+ return {stories:catalog.length,roundSize:first.length,shareVariants,estimatedPosterLayouts:catalog.length,estimatedStoryLayouts:catalog.length,sharedPublicationGate:true,dom,firstQuestionOrder:true};
 }
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
