@@ -1211,10 +1211,10 @@ feed.after(bar);
 const toggle=bar.querySelector('#quickToggle'), actions=bar.querySelector('#quickActions'), prev=bar.querySelector('#quickPrev'), next=bar.querySelector('#quickNext'), status=bar.querySelector('#quickStatus');
 const touchMode=window.matchMedia('(pointer: coarse) and (hover: none)');
 bar.hidden=false;
-let enabled=period==='quick'||(period==='invite'&&touchMode.matches), seenPeriod=period, selected=null, gesture=null, advanceTimer=null, generation=0, suppressedClick=null, advanceMotion=null, swipeAccepted=null, releaseMotion=null;
-feed.addEventListener('click',e=>{const button=e.target.closest('.vote');if(e.isTrusted&&e.detail!==0&&suppressedClick&&performance.now()<suppressedClick.until&&button?.closest('.case')?.id===suppressedClick.id){suppressedClick=null;e.preventDefault();e.stopImmediatePropagation();}},true);
+let enabled=period==='quick'||(period==='invite'&&touchMode.matches), seenPeriod=period, selected=null, gesture=null, advanceTimer=null, generation=0, suppressedClick=null, swipeAccepted=null, releaseMotion=null, heldTouchId=null;
+feed.addEventListener('click',e=>{const button=e.target.closest('.vote');if(e.isTrusted&&e.detail!==0&&button&&suppressedClick&&performance.now()<suppressedClick.until){e.preventDefault();e.stopImmediatePropagation();}},true);
 let resultPreview=null;
-function cancelAdvance(){clearTimeout(advanceTimer);advanceTimer=null;generation++;if(advanceMotion){advanceMotion.cancel();advanceMotion=null;}if(resultPreview){resultPreview.remove();resultPreview=null;}}
+function cancelAdvance(){clearTimeout(advanceTimer);advanceTimer=null;generation++;if(resultPreview){resultPreview.remove();resultPreview=null;}}
 const cards=()=>Array.from(feed.querySelectorAll('article.case'));
 function sync(){
  if(seenPeriod!==period){cancelAdvance();resetDrag();seenPeriod=period;enabled=period==='quick'||(period==='invite'&&touchMode.matches);selected=null;}
@@ -1231,7 +1231,7 @@ function sync(){
  if(period==='quick'){const n=list.filter(c=>c.querySelector('.results.visible')).length;const end=me('quickRoundEnd');end.hidden=!!list.length&&index!==list.length-1&&n<list.length;}
  if(!resultPreview)status.textContent=list.length?(period==='quick'?'Bu turda ':'Bu sayfada ')+(index+1)+' / '+list.length:'Cevaplanmamış ikilem kalmadı.';
 }
-function move(delta){cancelAdvance();resetDrag();const list=cards(),i=list.findIndex(c=>c.id===selected),target=list[i+delta];if(!target)return;selected=target.id;sync();const heading=target.querySelector('.story-title');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}target.scrollIntoView({block:'start',behavior:'instant'});}
+function move(delta){cancelAdvance();resetDrag();const list=cards(),i=list.findIndex(c=>c.id===selected),target=list[i+delta];if(!target)return;selected=target.id;sync();const heading=target.querySelector('.story-title');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}try{target.scrollIntoView({block:'start',behavior:'instant'});}catch(e){target.scrollIntoView({block:'start',behavior:'auto'});}}
 toggle.addEventListener('click',()=>{cancelAdvance();resetDrag();if(period==='invite'){enabled=!enabled;selected=null;sync();return;}if(period==='quick')document.querySelector('[data-period="today"]').click();else startQuickRound({scroll:false});sync();});
 feed.addEventListener('quick-invite-start',()=>{cancelAdvance();resetDrag();selected=null;if(touchMode.matches){enabled=true;toggle.setAttribute('aria-pressed','true');toggle.textContent='Tüm sorulara dön';actions.hidden=false;}});
 feed.addEventListener('quick-story-requested',()=>{cancelAdvance();resetDrag();sync();});feed.addEventListener('quick-round-reset',()=>{cancelAdvance();resetDrag();selected=null;sync();});feed.addEventListener('quick-screen-exit',()=>{cancelAdvance();resetDrag();});
@@ -1256,18 +1256,21 @@ feed.addEventListener('quick-vote-saved',e=>{
  if(summary.available){const rows=document.createElement('div');rows.className='quick-result-grid';summary.rows.forEach(row=>{const line=document.createElement('span');line.className='quick-result-cell'+(row.selected?' is-your-choice':'');const label=document.createElement('span');label.textContent=row.label+(row.selected?' · Sen':'');const value=document.createElement('b');value.textContent=row.percent+'%';line.append(label,value);rows.appendChild(line);});preview.appendChild(rows);}
  const note=document.createElement('span');note.className='quick-result-note';note.textContent=summary.note;preview.appendChild(note);
  document.body.appendChild(preview);resultPreview=preview;
- advanceTimer=setTimeout(()=>{
+ const finishAdvance=()=>{
+  advanceTimer=null;
+  if(!enabled||currentScreen!=='feedPanel'||generation!==token||selected!==id||!document.getElementById(id)?.querySelector('.results.visible')){cancelAdvance();return;}
+  if(heldTouchId!==null||gesture){advanceTimer=setTimeout(finishAdvance,100);return;}
   if(resultPreview){resultPreview.remove();resultPreview=null;}
-  if(!enabled||currentScreen!=='feedPanel'||gesture||generation!==token||selected!==id||!document.getElementById(id)?.querySelector('.results.visible')){cancelAdvance();return;}
   if(firstUnlocked){openScreen('profilePanel');return;}
   const list=cards(),i=list.findIndex(c=>c.id===id);
   if(i>=0&&i<list.length-1){advanceSavedCard(id);return;}
   const pageNext=document.getElementById('nextPage');
   if(pageNext&&!pageNext.disabled){cancelAdvance();selected=null;pageNext.click();sync();const target=cards().find(c=>c.id===selected);if(target)target.scrollIntoView({block:'start',behavior:'auto'});}
   else{cancelAdvance();const unfinished=list.filter(c=>!c.querySelector('.results.visible')).length;status.textContent=period==='invite'?(unfinished?'Bu sayfada '+unfinished+' ortak ikilem kaldı. Önceki sorulara dönebilirsin.':'Ortak ikilemlerin sonuna geldin. İlerleme durumunu aşağıda kontrol et.'):period==='quick'?(unfinished?'Turun sonuna geldin. Cevaplamadığın '+unfinished+' ikilem var.':'Tur tamamlandı. Pusulana bakabilir veya devam edebilirsin.'):'Bu bölümün sonuna geldin. İstersen önceki ikilemlere dönebilirsin.';if(period==='invite')document.getElementById('matchFeedAction')?.scrollIntoView({block:'center',behavior:'auto'});if(period==='quick'){me('quickRoundEnd').hidden=false;me('quickRoundEnd').scrollIntoView({block:'center',behavior:'auto'});}}
- },firstUnlocked?1800:period==='quick'?720:1000);
+ };
+ advanceTimer=setTimeout(finishAdvance,firstUnlocked?1800:period==='quick'?720:1000);
 });
-feed.addEventListener('pointerdown',e=>{if(e.isTrusted){if(e.pointerType==='mouse'||e.pointerType==='pen'){suppressedClick=null;swipeAccepted=null;stopReleaseMotion();}if(e.target.closest('.case.quick-current'))cancelAdvance();}},true);
+feed.addEventListener('pointerdown',e=>{if(!e.isTrusted)return;if(e.pointerType==='mouse'||e.pointerType==='pen'){if(suppressedClick&&performance.now()<suppressedClick.until&&e.pointerType==='mouse')return;suppressedClick=null;swipeAccepted=null;stopReleaseMotion();if(e.target.closest('.case.quick-current'))cancelAdvance();}},true);
 bar.addEventListener('pointerdown',()=>cancelAdvance(),true);
 function swipeChoice(dx,dy,width=window.innerWidth,velocity=0){
  const distance=Math.abs(dx),horizontal=distance>Math.abs(dy)*1.35;
@@ -1276,7 +1279,7 @@ function swipeChoice(dx,dy,width=window.innerWidth,velocity=0){
 }
 function touchIntent(dx,dy){return Math.abs(dx)>=10&&Math.abs(dx)>Math.abs(dy)*1.4?'x':Math.abs(dy)>=10&&Math.abs(dy)>Math.abs(dx)*1.1?'y':null;}
 function clearDrag(card){if(!card)return;card.classList.remove('quick-dragging','quick-left','quick-right');for(const name of ['--quick-x','--quick-y','--quick-angle','--quick-strength'])card.style.removeProperty(name);}
-function resetDrag(){const g=gesture;gesture=null;if(g?.frame)cancelAnimationFrame(g.frame);clearDrag(g?.card);stopReleaseMotion();}
+function resetDrag(){const g=gesture;gesture=null;heldTouchId=null;if(g?.frame)cancelAnimationFrame(g.frame);clearDrag(g?.card);stopReleaseMotion();}
 function currentCard(id){return cards().find(c=>c.id===id&&c.classList.contains('quick-current'));}
 function guardClick(id){suppressedClick={id,until:performance.now()+500};}
 function activateVote(id,choice,direction=0){const card=currentCard(id),button=card?.querySelector('.vote[data-v="'+choice+'"]');if(!enabled||currentScreen!=='feedPanel'||id!==selected||!button||button.disabled)return false;cancelAdvance();guardClick(id);swipeAccepted=direction?{id,direction}:null;button.click();return true;}
@@ -1289,10 +1292,9 @@ document.addEventListener('touchstart',e=>{
  resetDrag();suppressedClick=null;
  if(!enabled||currentScreen!=='feedPanel')return;
  const target=e.target,card=target.closest('.case.quick-current');if(!card||!feed.contains(card))return;
- if(advanceTimer||advanceMotion)cancelAdvance();
- const vote=target.closest('.vote');if(!vote&&target.closest('a,input,textarea,select,label,details,button,summary'))return;
+ const t=e.changedTouches[0];if(!t)return;heldTouchId=t.identifier;
+ const vote=target.closest('.vote');if(!vote&&target.closest('a,input,textarea,select,label,details,button,summary')){cancelAdvance();return;}
  if(vote?.disabled||card.querySelector('.vote:disabled'))return;
- const t=e.changedTouches[0];if(!t)return;
  gesture={id:t.identifier,x:t.clientX,y:t.clientY,dx:0,dy:0,card,cardId:card.id,width:window.innerWidth,axis:null,tapChoice:vote?.dataset.v??null,canSwipe:!vote||vote.classList.contains('side'),samples:[{x:t.clientX,t:performance.now()}],frame:0};
 },{passive:true,capture:true});
 document.addEventListener('touchmove',e=>{
@@ -1307,17 +1309,19 @@ document.addEventListener('touchmove',e=>{
 },{passive:false,capture:true});
 document.addEventListener('touchcancel',()=>{if(gesture)guardClick(gesture.cardId);resetDrag();},{passive:true,capture:true});
 document.addEventListener('touchend',e=>{
+ if(!e.touches.length||Array.from(e.changedTouches).some(t=>t.identifier===heldTouchId))heldTouchId=null;
  const g=gesture;if(!g)return;const t=Array.from(e.changedTouches).find(t=>t.identifier===g.id);if(!t)return;
  const dx=t.clientX-g.x,dy=t.clientY-g.y,velocity=releaseVelocity(g,t.clientX,performance.now());resetDrag();
  if(!enabled||currentScreen!=='feedPanel'||g.cardId!==selected||e.touches.length||g.axis==='y'||g.axis==='cancel'){guardClick(g.cardId);return;}
  const choice=g.canSwipe?swipeChoice(dx,dy,g.width,velocity):null;
  if(choice!==null){if(e.cancelable)e.preventDefault();const card=currentCard(g.cardId);releaseSwipe(card,dx,dy,g.width,true);activateVote(g.cardId,choice,choice===0?-1:1);return;}
  if(g.axis==='x'){guardClick(g.cardId);if(e.cancelable)e.preventDefault();releaseSwipe(currentCard(g.cardId),dx,dy,g.width,false);return;}
- if(g.tapChoice!==null&&Math.abs(dx)<16&&Math.abs(dy)<12){const hit=document.elementFromPoint(t.clientX,t.clientY)?.closest('.vote');if(hit?.closest('.case')?.id===g.cardId&&hit.dataset.v===g.tapChoice){if(e.cancelable)e.preventDefault();activateVote(g.cardId,g.tapChoice);return;}}
+ if(g.tapChoice!==null&&Math.abs(dx)<16&&Math.abs(dy)<12){if(e.cancelable)e.preventDefault();activateVote(g.cardId,g.tapChoice);return;}
  if(g.tapChoice!==null){guardClick(g.cardId);if(e.cancelable)e.preventDefault();}
 },{passive:false,capture:true});
 window.addEventListener('blur',()=>{if(gesture)guardClick(gesture.cardId);resetDrag();});
 window.addEventListener('pagehide',()=>{resetDrag();cancelAdvance();suppressedClick=null;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){resetDrag();suppressedClick=null;}});
 function stopReleaseMotion(){if(releaseMotion){const motion=releaseMotion;releaseMotion=null;motion.cancel();}}
 function swipeTransform(dx,dy,width){const x=Math.max(-width,Math.min(width,dx)),y=Math.max(-18,Math.min(18,dy*.15)),angle=Math.max(-12,Math.min(12,x/width*22));return {x,y,angle,transform:'translate3d('+x+'px,'+y+'px,0) rotate('+angle+'deg)'};}
 function playSwipeMotion(card,frames,options){stopReleaseMotion();if(!card?.isConnected||window.matchMedia('(prefers-reduced-motion: reduce)').matches||typeof card.animate!=='function')return;try{const motion=card.animate(frames,options);releaseMotion=motion;motion.finished.then(()=>{if(releaseMotion===motion)releaseMotion=null;}).catch(()=>{});}catch(e){releaseMotion=null;}}
@@ -1613,4 +1617,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <style>.quick-feed .quick-current{transform:translate3d(var(--quick-x,0px),var(--quick-y,0px),0) rotate(var(--quick-angle,0deg));transform-origin:50% 40%;transition:transform 220ms cubic-bezier(.22,.8,.25,1);touch-action:pan-y pinch-zoom}.quick-feed .quick-current.quick-dragging{transition:none;will-change:transform;user-select:none;-webkit-user-select:none}.quick-feed .quick-current.quick-left::after,.quick-feed .quick-current.quick-right::after{opacity:var(--quick-strength,0);border-width:3px;font-size:clamp(18px,5vw,26px);letter-spacing:.04em;top:18px;box-shadow:none}.quick-feed .quick-current.quick-left::after{left:22px;transform:rotate(-9deg)}.quick-feed .quick-current.quick-right::after{left:auto;right:22px;transform:rotate(9deg)}#feedPanel.question-first #feed.quick-feed .quick-current .quick-hint{display:flex;font-size:11px;line-height:1.3;margin:4px 0 6px;padding:4px 2px;pointer-events:none}@media(pointer:fine){#feedPanel.question-first #feed.quick-feed .quick-current .quick-hint{display:none}}@media(prefers-reduced-motion:reduce){.quick-feed .quick-current{transform:none!important;transition:none!important}}</style>
 <!-- Swipe motion: frame-synced transform, distance/velocity acceptance, progressive direction cue, confirmed-save-only exit animation; existing vote persistence unchanged. -->
 <!-- Swipe refinement: release from finger position, short return, incoming card animation, shorter result dwell; never advance before save confirmation. -->
+<!-- Swipe Safari refinement: bind taps to their initial choice, defer automatic navigation while a finger is down, keep ghost-click guard across card changes until a fresh touch, reset on visibility changes. -->
 </body></html>
