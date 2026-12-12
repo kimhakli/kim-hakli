@@ -1193,7 +1193,7 @@ const toggle=bar.querySelector('#quickToggle'), actions=bar.querySelector('#quic
 const touchMode=window.matchMedia('(pointer: coarse) and (hover: none)');
 bar.hidden=false;
 let enabled=period==='quick'||(period==='invite'&&touchMode.matches), seenPeriod=period, selected=null, gesture=null, advanceTimer=null, generation=0, suppressedClick=null;
-feed.addEventListener('click',e=>{const button=e.target.closest('.vote');if(e.isTrusted&&e.detail!==0&&suppressedClick&&performance.now()<suppressedClick.until&&button?.closest('.case')?.id===suppressedClick.id&&button.dataset.v===suppressedClick.choice){suppressedClick=null;e.preventDefault();e.stopImmediatePropagation();}},true);
+feed.addEventListener('click',e=>{const button=e.target.closest('.vote');if(e.isTrusted&&e.detail!==0&&suppressedClick&&performance.now()<suppressedClick.until&&button?.closest('.case')?.id===suppressedClick.id){suppressedClick=null;e.preventDefault();e.stopImmediatePropagation();}},true);
 let resultPreview=null;
 function cancelAdvance(){clearTimeout(advanceTimer);advanceTimer=null;generation++;if(resultPreview){resultPreview.remove();resultPreview=null;}}
 const cards=()=>Array.from(feed.querySelectorAll('article.case'));
@@ -1212,7 +1212,7 @@ function sync(){
  if(period==='quick'){const n=list.filter(c=>c.querySelector('.results.visible')).length;const end=me('quickRoundEnd');end.hidden=!!list.length&&index!==list.length-1&&n<list.length;}
  if(!resultPreview)status.textContent=list.length?(period==='quick'?'Bu turda ':'Bu sayfada ')+(index+1)+' / '+list.length:'Cevaplanmamış ikilem kalmadı.';
 }
-function move(delta){cancelAdvance();resetDrag();const list=cards(),i=list.findIndex(c=>c.id===selected),target=list[i+delta];if(!target)return;selected=target.id;sync();const heading=target.querySelector('.story-title');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}target.scrollIntoView({block:'start',behavior:'auto'});}
+function move(delta){cancelAdvance();resetDrag();const list=cards(),i=list.findIndex(c=>c.id===selected),target=list[i+delta];if(!target)return;selected=target.id;sync();const heading=target.querySelector('.story-title');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}target.scrollIntoView({block:'start',behavior:'instant'});}
 toggle.addEventListener('click',()=>{cancelAdvance();resetDrag();if(period==='invite'){enabled=!enabled;selected=null;sync();return;}if(period==='quick')document.querySelector('[data-period="today"]').click();else startQuickRound({scroll:false});sync();});
 feed.addEventListener('quick-invite-start',()=>{cancelAdvance();resetDrag();selected=null;if(touchMode.matches){enabled=true;toggle.setAttribute('aria-pressed','true');toggle.textContent='Tüm sorulara dön';actions.hidden=false;}});
 feed.addEventListener('quick-story-requested',()=>{cancelAdvance();resetDrag();sync();});feed.addEventListener('quick-round-reset',()=>{cancelAdvance();resetDrag();selected=null;sync();});feed.addEventListener('quick-screen-exit',()=>{cancelAdvance();resetDrag();});
@@ -1238,7 +1238,7 @@ feed.addEventListener('quick-vote-saved',e=>{
  }
  advanceTimer=setTimeout(()=>{
   if(resultPreview){resultPreview.remove();resultPreview=null;}
-  if(!enabled||currentScreen!=='feedPanel'||generation!==token||selected!==id||!document.getElementById(id)?.querySelector('.results.visible')){cancelAdvance();return;}
+  if(!enabled||currentScreen!=='feedPanel'||gesture||generation!==token||selected!==id||!document.getElementById(id)?.querySelector('.results.visible')){cancelAdvance();return;}
   const list=cards(),i=list.findIndex(c=>c.id===id);
   if(i>=0&&i<list.length-1){move(1);return;}
   const pageNext=document.getElementById('nextPage');
@@ -1246,19 +1246,22 @@ feed.addEventListener('quick-vote-saved',e=>{
   else{cancelAdvance();const unfinished=list.filter(c=>!c.querySelector('.results.visible')).length;status.textContent=period==='invite'?(unfinished?'Bu sayfada '+unfinished+' ortak ikilem kaldı. Önceki sorulara dönebilirsin.':'Ortak ikilemlerin sonuna geldin. İlerleme durumunu aşağıda kontrol et.'):period==='quick'?(unfinished?'Turun sonuna geldin. Cevaplamadığın '+unfinished+' ikilem var.':'Tur tamamlandı. Pusulana bakabilir veya devam edebilirsin.'):'Bu bölümün sonuna geldin. İstersen önceki ikilemlere dönebilirsin.';if(period==='invite')document.getElementById('matchFeedAction')?.scrollIntoView({block:'center',behavior:'auto'});if(period==='quick'){me('quickRoundEnd').hidden=false;me('quickRoundEnd').scrollIntoView({block:'center',behavior:'auto'});}}
  },period==='quick'?1100:1800);
 });
-feed.addEventListener('pointerdown',e=>{if(e.isTrusted&&e.target.closest('.vote,[data-share],textarea'))cancelAdvance();},true);
+feed.addEventListener('pointerdown',e=>{if(e.isTrusted){if(e.pointerType==='mouse'||e.pointerType==='pen')suppressedClick=null;if(e.target.closest('.case.quick-current'))cancelAdvance();}},true);
 bar.addEventListener('pointerdown',()=>cancelAdvance(),true);
 function swipeChoice(dx,dy,width=window.innerWidth){return Math.abs(dx)>=Math.min(90,width*.22)&&Math.abs(dx)>Math.abs(dy)*1.5?(dx<0?0:1):null;}
 function touchIntent(dx,dy){return Math.abs(dx)>=16&&Math.abs(dx)>Math.abs(dy)*1.5?'x':Math.abs(dy)>=12&&Math.abs(dy)>Math.abs(dx)*1.2?'y':null;}
 function clearDrag(card){if(!card)return;card.classList.remove('quick-dragging','quick-left','quick-right');card.style.removeProperty('--quick-x');card.style.removeProperty('--quick-angle');}
 function resetDrag(){const g=gesture;gesture=null;clearDrag(g?.card);}
 function currentCard(id){return cards().find(c=>c.id===id&&c.classList.contains('quick-current'));}
-function activateVote(id,choice){const card=currentCard(id),button=card?.querySelector('.vote[data-v="'+choice+'"]');if(!enabled||currentScreen!=='feedPanel'||id!==selected||!button||button.disabled)return false;cancelAdvance();suppressedClick={id,choice:String(choice),until:performance.now()+400};button.click();return true;}
+function guardClick(id){suppressedClick={id,until:performance.now()+500};}
+function activateVote(id,choice){const card=currentCard(id),button=card?.querySelector('.vote[data-v="'+choice+'"]');if(!enabled||currentScreen!=='feedPanel'||id!==selected||!button||button.disabled)return false;cancelAdvance();guardClick(id);button.click();return true;}
 document.addEventListener('touchstart',e=>{
+ if(e.touches.length!==1){if(gesture){gesture.axis='cancel';clearDrag(gesture.card);guardClick(gesture.cardId);}return;}
  resetDrag();suppressedClick=null;
- if(!enabled||currentScreen!=='feedPanel'||e.touches.length!==1)return;
+ if(!enabled||currentScreen!=='feedPanel')return;
  const target=e.target,card=target.closest('.case.quick-current');
  if(!card||!feed.contains(card))return;
+ if(advanceTimer)cancelAdvance();
  const vote=target.closest('.vote');
  if(!vote&&target.closest('a,input,textarea,select,label,details,button,summary'))return;
  if(vote?.disabled||card.querySelector('.vote:disabled'))return;
@@ -1268,11 +1271,13 @@ document.addEventListener('touchstart',e=>{
 },{passive:true,capture:true});
 document.addEventListener('touchmove',e=>{
  const g=gesture;if(!g)return;
- if(e.touches.length!==1||!enabled||g.cardId!==selected){resetDrag();return;}
+ if(e.touches.length!==1){g.axis='cancel';clearDrag(g.card);guardClick(g.cardId);return;}
+ if(!enabled||g.cardId!==selected){resetDrag();return;}
+ if(g.axis==='cancel'||g.axis==='y')return;
  const t=Array.from(e.touches).find(t=>t.identifier===g.id);if(!t)return;
  const dx=t.clientX-g.x,dy=t.clientY-g.y;
  if(!g.axis)g.axis=touchIntent(dx,dy);
- if(g.axis==='y'||(g.axis==='x'&&!g.canSwipe)){resetDrag();return;}
+ if(g.axis==='y'||(g.axis==='x'&&!g.canSwipe)){g.axis=g.axis==='y'?'y':'cancel';clearDrag(g.card);return;}
  if(g.axis!=='x')return;
  if(advanceTimer)cancelAdvance();
  if(e.cancelable)e.preventDefault();
@@ -1282,23 +1287,27 @@ document.addEventListener('touchmove',e=>{
  live.classList.add('quick-dragging');live.style.setProperty('--quick-x',x+'px');live.style.setProperty('--quick-angle',Math.max(-14,Math.min(14,x/15))+'deg');
  live.classList.toggle('quick-left',dx<-16);live.classList.toggle('quick-right',dx>16);
 },{passive:false,capture:true});
-document.addEventListener('touchcancel',resetDrag,{passive:true,capture:true});
+document.addEventListener('touchcancel',()=>{if(gesture)guardClick(gesture.cardId);resetDrag();},{passive:true,capture:true});
 document.addEventListener('touchend',e=>{
  const g=gesture;if(!g)return;
  const t=Array.from(e.changedTouches).find(t=>t.identifier===g.id);if(!t)return;
  resetDrag();
- if(!enabled||currentScreen!=='feedPanel'||g.cardId!==selected||e.touches.length)return;
+ if(!enabled||currentScreen!=='feedPanel'||g.cardId!==selected||e.touches.length){guardClick(g.cardId);return;}
  const dx=t.clientX-g.x,dy=t.clientY-g.y;
- const choice=g.canSwipe&&g.axis!=='y'?swipeChoice(dx,dy):null;
+ if(g.axis==='y'||g.axis==='cancel'){guardClick(g.cardId);return;}
+ const choice=g.canSwipe?swipeChoice(dx,dy):null;
  if(choice!==null){if(e.cancelable)e.preventDefault();activateVote(g.cardId,choice);return;}
- if(g.axis==='x'){if(e.cancelable)e.preventDefault();return;}
+ if(g.axis==='x'){guardClick(g.cardId);if(e.cancelable)e.preventDefault();return;}
  if(g.tapChoice!==null&&Math.abs(dx)<16&&Math.abs(dy)<12){
   const hit=document.elementFromPoint(t.clientX,t.clientY)?.closest('.vote');
   if(hit?.closest('.case')?.id===g.cardId&&hit.dataset.v===g.tapChoice){
-   if(e.cancelable)e.preventDefault();activateVote(g.cardId,g.tapChoice);
+   if(e.cancelable)e.preventDefault();activateVote(g.cardId,g.tapChoice);return;
   }
  }
+ if(g.tapChoice!==null){guardClick(g.cardId);if(e.cancelable)e.preventDefault();}
 },{passive:false,capture:true});
+window.addEventListener('blur',()=>{if(gesture)guardClick(gesture.cardId);resetDrag();});
+window.addEventListener('pagehide',()=>{resetDrag();cancelAdvance();suppressedClick=null;});
 })();
 </script>
 <!-- Development log 2026-12-09: Quick discovery drag feedback, directional highlighting, pointer capture/cancellation and reduced motion support. Gesture logic checked; full JS syntax and real browser/device tests pending. No database changes. -->
@@ -1572,4 +1581,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <style>.vote-save-state{margin:8px 0;padding:8px 12px;border-radius:10px;background:var(--ui-soft);color:var(--ui-text);font-size:13px;font-weight:600}.vote-save-state[hidden]{display:none!important}@media(max-width:370px){#quickActions{grid-template-columns:auto minmax(0,1fr) auto;gap:4px}#quickActions button{padding-inline:8px;font-size:12px}}</style>
 <!-- Development log: mobile swipe keeps card visible until save, shows pending status, and reports skipped questions accurately. -->
 <!-- Development log: direct touch activation for all vote choices, scoped synthetic click guard, no delayed swipe activation, current-card lookup after redraw, bounded totals request. -->
+<!-- Development log: guard touch-generated duplicate clicks at card level; cancel advance on touch, lock vertical/multi-touch intent, reset on page lifecycle, instant card navigation. -->
 </body></html>
