@@ -1,0 +1,17 @@
+# Kafadengi — controlled adult beta
+Date: 2026-12-12. Do not send external invites until privacy disclosure is completed and real device smoke tests pass.
+## Release gates
+1. Owner-approved controller identity/contact, legal bases per purpose, recipients, transfer safeguards, retention, individual rights and complaint routes. Review UK GDPR/KVKK applicability and age policy. No fabricated identity or legal basis; no public notice claiming compliance. Existing beta notice is incomplete.
+2. Confirm actual Cloudflare deployment of main and run real iPhone Safari/Android Chrome/WhatsApp browser smoke tests. Use consenting adult test accounts. No screenshots containing private invite tokens or names.
+3. Check scheduled group cleanup job first actual run, data-rights handling and isolated-account authorization. Existing RLS enabled and ownership policies inspected; cleanup tested with rolled-back synthetic records.
+4. No ads or new tracking. Keep optional analytics off by default. No sharing externally until gate 1 and 2 cleared.
+## Pilot
+Recruit 5–10 adults (18+, ideally 18–35, varied devices); invite individually rather than broadcast. Ask them to open https://kafadengi.app/ and explore without explaining mechanics. Participation optional; no names in observations. Tell them it is a beta, not a psychological assessment. Do not pressure to share or enable optional analytics. Avoid private disclosures in notes.
+First 2 minutes: observe without prompting. Record whether they understand purpose, choose first answer, reach card; time to first answer and card if possible. Then ask to share a card with a consenting test partner, complete a friend invite and three-person group (separate tasks, not forced). Check cancel/share/download, reload, back, dark theme, expiry/revoke, small screens. Report browser/device class only.
+## Manual measures (pilot-specific, no new tracking)
+Use random tester codes T01–T10. Each task: Y/N/not attempted, issue severity, optional elapsed seconds. No actual answer choices, names, email, screenshots with invite tokens. First vote rate = first vote / testers who opened. Four-answer completion = reached card / opened. Share rate = completed share / reached card, explicitly distinguish download and actual recipient receipt. Invite rate = sent invitation / opened. Do not infer shares from clicks. Record feedback separately with permission. Existing optional_usage_days counts daily unique opt-in accounts per event; it is not a cohort conversion funnel. Do not mix its denominators with manual counts.
+## Suggested pilot decision criteria (not industry benchmarks)
+No critical bugs/data leaks; at least 80% understand purpose and cast first vote unaided; at least 70% reach card unaided; all attempted core share/invite tests work or have a clear recovery. Small sample only; do not claim statistical validation. Fix blockers, repeat pilot if needed.
+## Operator duties
+Review feedback and privacy requests promptly in dashboard. Verify identity safely, log only necessary processing, communicate decisions. Do not mark requests completed until fulfilled. Set retention and legal basis with owner; do not auto-delete other data without approved policy. Review first cron run. Keep ads off.
+References: https://www.kvkk.gov.tr/Icerik/2033/Aydinlatma-Yukumlulugu- ; https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/the-right-to-be-informed/what-privacy-information-should-we-provide/ ; https://supabase.com/docs/guides/cron .
