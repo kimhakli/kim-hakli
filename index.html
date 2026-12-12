@@ -170,7 +170,7 @@ function initUsage(){
 }
 
 async function ensureAuth(){if(!authPromise)authPromise=(async()=>{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session)return data.session.user.id;const x=await db.auth.signInAnonymously();if(x.error)throw x.error;return x.data.user.id;})().catch(e=>{authPromise=null;throw e});return authPromise;}
-async function refreshVotes(redraw=true){try{const {data,error}=await db.rpc('vote_totals');if(error)throw error;sharedVotes={};cases.forEach(c=>sharedVotes[c.id]=[0,0,0,0]);data.forEach(v=>{if(sharedVotes[v.story_id]&&v.choice>=0&&v.choice<=3)sharedVotes[v.story_id][v.choice]=Number(v.total)});backendOnline=true;if(redraw)render();}catch(e){backendOnline=false;if(redraw){render();showToast('Sonuçlar şu anda alınamıyor.');}}}
+async function refreshVotes(redraw=true){let timer;try{const {data,error}=await Promise.race([db.rpc('vote_totals'),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Vote totals timeout')),redraw?8000:2000);})]);if(error)throw error;sharedVotes={};cases.forEach(c=>sharedVotes[c.id]=[0,0,0,0]);data.forEach(v=>{if(sharedVotes[v.story_id]&&v.choice>=0&&v.choice<=3)sharedVotes[v.story_id][v.choice]=Number(v.total)});backendOnline=true;if(redraw)render();}catch(e){backendOnline=false;if(redraw){render();showToast('Sonuçlar şu anda alınamıyor.');}}finally{clearTimeout(timer);}}
 async function loadOwnVotes(){
  if(ownVotesLoading)return;
  ownVotesLoading=true;ownVotesReady=false;render();
@@ -1192,8 +1192,8 @@ feed.after(bar);
 const toggle=bar.querySelector('#quickToggle'), actions=bar.querySelector('#quickActions'), prev=bar.querySelector('#quickPrev'), next=bar.querySelector('#quickNext'), status=bar.querySelector('#quickStatus');
 const touchMode=window.matchMedia('(pointer: coarse) and (hover: none)');
 bar.hidden=false;
-let enabled=period==='quick'||(period==='invite'&&touchMode.matches), seenPeriod=period, selected=null, gesture=null, advanceTimer=null, generation=0, suppressTapUntil=0, flying=false;
-feed.addEventListener('click',e=>{if(e.isTrusted&&performance.now()<suppressTapUntil&&e.target.closest('.side.vote')){e.preventDefault();e.stopImmediatePropagation();}},true);
+let enabled=period==='quick'||(period==='invite'&&touchMode.matches), seenPeriod=period, selected=null, gesture=null, advanceTimer=null, generation=0, suppressedClick=null;
+feed.addEventListener('click',e=>{const button=e.target.closest('.vote');if(e.isTrusted&&e.detail!==0&&suppressedClick&&performance.now()<suppressedClick.until&&button?.closest('.case')?.id===suppressedClick.id&&button.dataset.v===suppressedClick.choice){suppressedClick=null;e.preventDefault();e.stopImmediatePropagation();}},true);
 let resultPreview=null;
 function cancelAdvance(){clearTimeout(advanceTimer);advanceTimer=null;generation++;if(resultPreview){resultPreview.remove();resultPreview=null;}}
 const cards=()=>Array.from(feed.querySelectorAll('article.case'));
@@ -1246,56 +1246,58 @@ feed.addEventListener('quick-vote-saved',e=>{
   else{cancelAdvance();const unfinished=list.filter(c=>!c.querySelector('.results.visible')).length;status.textContent=period==='invite'?(unfinished?'Bu sayfada '+unfinished+' ortak ikilem kaldı. Önceki sorulara dönebilirsin.':'Ortak ikilemlerin sonuna geldin. İlerleme durumunu aşağıda kontrol et.'):period==='quick'?(unfinished?'Turun sonuna geldin. Cevaplamadığın '+unfinished+' ikilem var.':'Tur tamamlandı. Pusulana bakabilir veya devam edebilirsin.'):'Bu bölümün sonuna geldin. İstersen önceki ikilemlere dönebilirsin.';if(period==='invite')document.getElementById('matchFeedAction')?.scrollIntoView({block:'center',behavior:'auto'});if(period==='quick'){me('quickRoundEnd').hidden=false;me('quickRoundEnd').scrollIntoView({block:'center',behavior:'auto'});}}
  },period==='quick'?1100:1800);
 });
-feed.addEventListener('pointerdown',e=>{if(e.isTrusted&&performance.now()>=suppressTapUntil&&e.target.closest('.vote,[data-share],textarea'))cancelAdvance();},true);
+feed.addEventListener('pointerdown',e=>{if(e.isTrusted&&e.target.closest('.vote,[data-share],textarea'))cancelAdvance();},true);
 bar.addEventListener('pointerdown',()=>cancelAdvance(),true);
-function swipeChoice(dx,dy){return Math.abs(dx)>=Math.min(105,window.innerWidth*.24)&&Math.abs(dx)>Math.abs(dy)*1.5?(dx<0?0:1):null;}
-function resetDrag(){
- const g=gesture;gesture=null;if(!g)return;
- g.card.classList.remove('quick-dragging','quick-left','quick-right');
- g.card.style.removeProperty('--quick-x');g.card.style.removeProperty('--quick-angle');
- 
-}
+function swipeChoice(dx,dy,width=window.innerWidth){return Math.abs(dx)>=Math.min(90,width*.22)&&Math.abs(dx)>Math.abs(dy)*1.5?(dx<0?0:1):null;}
+function touchIntent(dx,dy){return Math.abs(dx)>=16&&Math.abs(dx)>Math.abs(dy)*1.5?'x':Math.abs(dy)>=12&&Math.abs(dy)>Math.abs(dx)*1.2?'y':null;}
+function clearDrag(card){if(!card)return;card.classList.remove('quick-dragging','quick-left','quick-right');card.style.removeProperty('--quick-x');card.style.removeProperty('--quick-angle');}
+function resetDrag(){const g=gesture;gesture=null;clearDrag(g?.card);}
+function currentCard(id){return cards().find(c=>c.id===id&&c.classList.contains('quick-current'));}
+function activateVote(id,choice){const card=currentCard(id),button=card?.querySelector('.vote[data-v="'+choice+'"]');if(!enabled||currentScreen!=='feedPanel'||id!==selected||!button||button.disabled)return false;cancelAdvance();suppressedClick={id,choice:String(choice),until:performance.now()+400};button.click();return true;}
 document.addEventListener('touchstart',e=>{
- resetDrag();
- if(flying||!enabled||e.touches.length!==1||e.target.closest('a,input,textarea,select,label,details,button:not(.side.vote)'))return;
- const card=e.target.closest('.case.quick-current');
- if(!card||!feed.contains(card)||card.querySelector('.vote:disabled'))return;
- const t=e.changedTouches[0];
- gesture={id:t.identifier,x:t.clientX,y:t.clientY,card,axis:null};
+ resetDrag();suppressedClick=null;
+ if(!enabled||currentScreen!=='feedPanel'||e.touches.length!==1)return;
+ const target=e.target,card=target.closest('.case.quick-current');
+ if(!card||!feed.contains(card))return;
+ const vote=target.closest('.vote');
+ if(!vote&&target.closest('a,input,textarea,select,label,details,button,summary'))return;
+ if(vote?.disabled||card.querySelector('.vote:disabled'))return;
+ const t=e.changedTouches[0];if(!t)return;
+ if(vote)cancelAdvance();
+ gesture={id:t.identifier,x:t.clientX,y:t.clientY,card,cardId:card.id,axis:null,tapChoice:vote?.dataset.v??null,canSwipe:!vote||vote.classList.contains('side')};
 },{passive:true,capture:true});
 document.addEventListener('touchmove',e=>{
  const g=gesture;if(!g)return;
- if(e.touches.length!==1||!enabled||!g.card.isConnected||g.card.id!==selected){resetDrag();return;}
+ if(e.touches.length!==1||!enabled||g.cardId!==selected){resetDrag();return;}
  const t=Array.from(e.touches).find(t=>t.identifier===g.id);if(!t)return;
  const dx=t.clientX-g.x,dy=t.clientY-g.y;
- if(!g.axis&&Math.abs(dx)>=8&&Math.abs(dx)>Math.abs(dy)*1.5)g.axis='x';
- if(!g.axis&&Math.abs(dy)>=12&&Math.abs(dy)>Math.abs(dx)*1.2)g.axis='y';
- if(g.axis==='y'){resetDrag();return;}
+ if(!g.axis)g.axis=touchIntent(dx,dy);
+ if(g.axis==='y'||(g.axis==='x'&&!g.canSwipe)){resetDrag();return;}
  if(g.axis!=='x')return;
+ if(advanceTimer)cancelAdvance();
  if(e.cancelable)e.preventDefault();
- const x=dx;
- g.card.classList.add('quick-dragging');
- g.card.style.setProperty('--quick-x',x+'px');
- g.card.style.setProperty('--quick-angle',Math.max(-18,Math.min(18,x/13))+'deg');
- g.card.classList.toggle('quick-left',dx<-12);
- g.card.classList.toggle('quick-right',dx>12);
+ const live=currentCard(g.cardId);if(!live){resetDrag();return;}
+ if(live!==g.card){clearDrag(g.card);g.card=live;}
+ const x=Math.max(-window.innerWidth,Math.min(window.innerWidth,dx));
+ live.classList.add('quick-dragging');live.style.setProperty('--quick-x',x+'px');live.style.setProperty('--quick-angle',Math.max(-14,Math.min(14,x/15))+'deg');
+ live.classList.toggle('quick-left',dx<-16);live.classList.toggle('quick-right',dx>16);
 },{passive:false,capture:true});
 document.addEventListener('touchcancel',resetDrag,{passive:true,capture:true});
 document.addEventListener('touchend',e=>{
  const g=gesture;if(!g)return;
  const t=Array.from(e.changedTouches).find(t=>t.identifier===g.id);if(!t)return;
- gesture=null;
- if(!enabled||!g.card.isConnected||g.card.id!==selected||g.axis==='y'){gesture=g;resetDrag();return;}
- const choice=swipeChoice(t.clientX-g.x,t.clientY-g.y);
- if(g.axis!=='x'&&choice===null){gesture=g;resetDrag();return;}
- if(e.cancelable)e.preventDefault();
- suppressTapUntil=performance.now()+650;
- if(choice===null){gesture=g;resetDrag();return;}
- const button=g.card.querySelector('.vote[data-v="'+choice+'"]');
- if(!button||button.disabled){gesture=g;resetDrag();return;}
- cancelAdvance();const token=generation;flying=true;g.card.classList.remove('quick-dragging');g.card.classList.add('quick-flying',choice===0?'quick-left':'quick-right');g.card.style.setProperty('--quick-x',((choice===0?-1:1)*Math.min(36,window.innerWidth*.08))+'px');g.card.style.setProperty('--quick-angle',(choice===0?-3:3)+'deg');
- const finish=()=>{flying=false;g.card.classList.remove('quick-flying','quick-left','quick-right');g.card.style.removeProperty('--quick-x');g.card.style.removeProperty('--quick-angle');if(enabled&&generation===token&&g.card.isConnected&&g.card.id===selected&&!button.disabled){button.click();}};
- setTimeout(finish,window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:160);
+ resetDrag();
+ if(!enabled||currentScreen!=='feedPanel'||g.cardId!==selected||e.touches.length)return;
+ const dx=t.clientX-g.x,dy=t.clientY-g.y;
+ const choice=g.canSwipe&&g.axis!=='y'?swipeChoice(dx,dy):null;
+ if(choice!==null){if(e.cancelable)e.preventDefault();activateVote(g.cardId,choice);return;}
+ if(g.axis==='x'){if(e.cancelable)e.preventDefault();return;}
+ if(g.tapChoice!==null&&Math.abs(dx)<16&&Math.abs(dy)<12){
+  const hit=document.elementFromPoint(t.clientX,t.clientY)?.closest('.vote');
+  if(hit?.closest('.case')?.id===g.cardId&&hit.dataset.v===g.tapChoice){
+   if(e.cancelable)e.preventDefault();activateVote(g.cardId,g.tapChoice);
+  }
+ }
 },{passive:false,capture:true});
 })();
 </script>
@@ -1569,4 +1571,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <style>.beta-card-feedback{display:block;margin:8px auto;min-height:44px;font-size:12px}.beta-build{display:block;color:var(--ui-muted);font-size:11px;margin:5px 0}</style>
 <style>.vote-save-state{margin:8px 0;padding:8px 12px;border-radius:10px;background:var(--ui-soft);color:var(--ui-text);font-size:13px;font-weight:600}.vote-save-state[hidden]{display:none!important}@media(max-width:370px){#quickActions{grid-template-columns:auto minmax(0,1fr) auto;gap:4px}#quickActions button{padding-inline:8px;font-size:12px}}</style>
 <!-- Development log: mobile swipe keeps card visible until save, shows pending status, and reports skipped questions accurately. -->
+<!-- Development log: direct touch activation for all vote choices, scoped synthetic click guard, no delayed swipe activation, current-card lookup after redraw, bounded totals request. -->
 </body></html>
