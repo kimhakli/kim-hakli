@@ -1208,14 +1208,15 @@ const bar=document.createElement('div');
 bar.className='quick-controls';
 bar.innerHTML='<div id="quickActions" hidden><button type="button" id="quickPrev" aria-label="Önceki ikilem">← Önceki</button><p id="quickStatus" role="status"></p><button type="button" id="quickNext" aria-label="Sonraki ikileme geç">Sonraki →</button></div><button type="button" aria-pressed="false" id="quickToggle">Hızlı oyla</button>';
 feed.after(bar);
+const resultSlot=document.createElement('div');resultSlot.className='quick-result-slot';resultSlot.hidden=true;feed.before(resultSlot);
 const toggle=bar.querySelector('#quickToggle'), actions=bar.querySelector('#quickActions'), prev=bar.querySelector('#quickPrev'), next=bar.querySelector('#quickNext'), status=bar.querySelector('#quickStatus');
 const touchMode=window.matchMedia('(pointer: coarse) and (hover: none)');
 bar.hidden=false;
 let enabled=period==='quick'||(period==='invite'&&touchMode.matches), seenPeriod=period, selected=null, gesture=null, advanceTimer=null, generation=0, suppressedClick=null, swipeAccepted=null, releaseMotion=null, heldTouchId=null;
 feed.addEventListener('click',e=>{const button=e.target.closest('.vote');if(e.isTrusted&&e.detail!==0&&button&&suppressedClick&&performance.now()<suppressedClick.until){e.preventDefault();e.stopImmediatePropagation();}},true);
 let resultPreview=null,resultPreviewTimer=null;
-function clearResultPreview(){clearTimeout(resultPreviewTimer);resultPreviewTimer=null;if(resultPreview){resultPreview.remove();resultPreview=null;}}
-function showResultPreview(preview,duration=5000){clearResultPreview();document.body.appendChild(preview);resultPreview=preview;resultPreviewTimer=setTimeout(()=>{if(resultPreview===preview)clearResultPreview();},duration);}
+function clearResultPreview(){clearTimeout(resultPreviewTimer);resultPreviewTimer=null;if(resultPreview){resultPreview.remove();resultPreview=null;}resultSlot.hidden=true;}
+function showResultPreview(preview,duration=5000){clearResultPreview();resultSlot.appendChild(preview);resultSlot.hidden=false;resultPreview=preview;const expire=()=>{if(resultPreview!==preview)return;if(heldTouchId!==null||gesture){resultPreviewTimer=setTimeout(expire,100);return;}clearResultPreview();};resultPreviewTimer=setTimeout(expire,duration);}
 function cancelAdvance(){clearTimeout(advanceTimer);advanceTimer=null;generation++;}
 const cards=()=>Array.from(feed.querySelectorAll('article.case'));
 function sync(){
@@ -1233,12 +1234,13 @@ function sync(){
  if(period==='quick'){const n=list.filter(c=>c.querySelector('.results.visible')).length;const end=me('quickRoundEnd');end.hidden=!!list.length&&index!==list.length-1&&n<list.length;}
  status.textContent=list.length?(period==='quick'?'Bu turda ':'Bu sayfada ')+(index+1)+' / '+list.length:'Cevaplanmamış ikilem kalmadı.';
 }
-function move(delta){cancelAdvance();resetDrag();const list=cards(),i=list.findIndex(c=>c.id===selected),target=list[i+delta];if(!target)return;selected=target.id;sync();const heading=target.querySelector('.story-title');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}try{target.scrollIntoView({block:'start',behavior:'instant'});}catch(e){target.scrollIntoView({block:'start',behavior:'auto'});}}
+function scrollQuickCard(target){const anchor=resultPreview&&!resultSlot.hidden?resultSlot:target;try{anchor.scrollIntoView({block:'start',behavior:'instant'});}catch(e){anchor.scrollIntoView({block:'start',behavior:'auto'});}}
+function move(delta){cancelAdvance();resetDrag();const list=cards(),i=list.findIndex(c=>c.id===selected),target=list[i+delta];if(!target)return;selected=target.id;sync();const heading=target.querySelector('.story-title');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}scrollQuickCard(target);}
 toggle.addEventListener('click',()=>{cancelAdvance();resetDrag();if(period==='invite'){enabled=!enabled;selected=null;sync();return;}if(period==='quick')document.querySelector('[data-period="today"]').click();else startQuickRound({scroll:false});sync();});
 feed.addEventListener('quick-invite-start',()=>{cancelAdvance();clearResultPreview();resetDrag();selected=null;if(touchMode.matches){enabled=true;toggle.setAttribute('aria-pressed','true');toggle.textContent='Tüm sorulara dön';actions.hidden=false;}});
 feed.addEventListener('quick-story-requested',()=>{cancelAdvance();resetDrag();sync();});feed.addEventListener('quick-round-reset',()=>{cancelAdvance();clearResultPreview();resetDrag();selected=null;sync();});feed.addEventListener('quick-screen-exit',()=>{cancelAdvance();clearResultPreview();resetDrag();});
 prev.addEventListener('click',()=>move(-1));next.addEventListener('click',()=>move(1));
-function safeSync(){try{sync();}catch(e){feed.classList.remove('quick-feed');cards().forEach(c=>c.classList.remove('quick-current'));bar.hidden=true;window.kafaStartupFail?.('FEED-UI');}}
+function safeSync(){try{sync();}catch(e){clearResultPreview();feed.classList.remove('quick-feed');cards().forEach(c=>c.classList.remove('quick-current'));bar.hidden=true;window.kafaStartupFail?.('FEED-UI');}}
 new MutationObserver(safeSync).observe(feed,{childList:true});
 safeSync();
 touchMode.addEventListener?.('change',e=>{cancelAdvance();resetDrag();if(period==='invite')enabled=e.matches;sync();});
@@ -1253,7 +1255,7 @@ feed.addEventListener('quick-vote-saved',e=>{
  
  const summary=communitySnapshot(sharedVotes[e.detail.storyId],backendOnline,e.detail.choice);
  status.textContent=firstUnlocked?'4 / 4 · İlk kartın hazır!':'Cevabın kaydedildi.';
- const preview=document.createElement('div');preview.className='quick-result-preview';preview.setAttribute('role','status');
+ const preview=document.createElement('div');preview.className='quick-result-preview';preview.setAttribute('role','status');preview.setAttribute('aria-atomic','true');
  const heading=document.createElement('strong');heading.textContent=firstUnlocked?'4 / 4 · İlk kartın hazır!':summary.available?'Son cevapladığın ikilem':'Cevabın kaydedildi';preview.appendChild(heading);
  if(summary.available){const rows=document.createElement('div');rows.className='quick-result-grid';summary.rows.forEach(row=>{const line=document.createElement('span');line.className='quick-result-cell'+(row.selected?' is-your-choice':'');const label=document.createElement('span');label.textContent=row.label+(row.selected?' · Sen':'');const value=document.createElement('b');value.textContent=row.percent+'%';line.append(label,value);rows.appendChild(line);});preview.appendChild(rows);}
  const note=document.createElement('span');note.className='quick-result-note';note.textContent=summary.note;preview.appendChild(note);
@@ -1266,7 +1268,7 @@ feed.addEventListener('quick-vote-saved',e=>{
   const list=cards(),i=list.findIndex(c=>c.id===id);
   if(i>=0&&i<list.length-1){advanceSavedCard(id);return;}
   const pageNext=document.getElementById('nextPage');
-  if(pageNext&&!pageNext.disabled){cancelAdvance();selected=null;pageNext.click();sync();const target=cards().find(c=>c.id===selected);if(target)target.scrollIntoView({block:'start',behavior:'auto'});}
+  if(pageNext&&!pageNext.disabled){cancelAdvance();selected=null;pageNext.click();sync();const target=cards().find(c=>c.id===selected);if(target)scrollQuickCard(target);}
   else{cancelAdvance();const unfinished=list.filter(c=>!c.querySelector('.results.visible')).length;status.textContent=period==='invite'?(unfinished?'Bu sayfada '+unfinished+' ortak ikilem kaldı. Önceki sorulara dönebilirsin.':'Ortak ikilemlerin sonuna geldin. İlerleme durumunu aşağıda kontrol et.'):period==='quick'?(unfinished?'Turun sonuna geldin. Cevaplamadığın '+unfinished+' ikilem var.':'Tur tamamlandı. Pusulana bakabilir veya devam edebilirsin.'):'Bu bölümün sonuna geldin. İstersen önceki ikilemlere dönebilirsin.';if(period==='invite')document.getElementById('matchFeedAction')?.scrollIntoView({block:'center',behavior:'auto'});if(period==='quick'){me('quickRoundEnd').hidden=false;me('quickRoundEnd').scrollIntoView({block:'center',behavior:'auto'});}}
  };
  advanceTimer=setTimeout(finishAdvance,firstUnlocked?1800:period==='quick'?720:1000);
@@ -1621,4 +1623,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <!-- Swipe Safari refinement: bind taps to their initial choice, defer automatic navigation while a finger is down, keep ghost-click guard across card changes until a fresh touch, reset on visibility changes. -->
 <style>.quick-result-preview{pointer-events:none!important;touch-action:none}.quick-result-preview *{pointer-events:none!important}</style>
 <!-- Community result lifetime is independent of navigation: 5 seconds, replaced by the next saved answer; cleared on feed exit. -->
+<style>
+.quick-result-slot{margin:0 0 8px;scroll-margin-top:12px;min-width:0;overflow-anchor:none}.quick-result-slot[hidden]{display:none!important}.quick-result-slot .quick-result-preview{position:static;inset:auto;transform:none;width:100%;max-width:none;max-height:none;overflow:visible;box-sizing:border-box;padding:9px 12px;border-radius:13px;box-shadow:none;gap:5px;contain:layout paint}.quick-result-slot .quick-result-preview strong{font-size:13px;line-height:1.25}.quick-result-slot .quick-result-grid{gap:4px 6px}.quick-result-slot .quick-result-cell{padding:4px 6px;min-width:0}.quick-result-slot .quick-result-cell>span{font-size:11px;line-height:1.2;overflow-wrap:anywhere}.quick-result-slot .quick-result-cell b{font-size:13px}.quick-result-slot .quick-result-note{font-size:11px;line-height:1.2}
+@media(max-width:350px){.quick-result-slot .quick-result-preview{padding:8px}.quick-result-slot .quick-result-cell{padding:4px}}
+</style>
+<!-- Swipe/result layout: a compact in-flow result slot above the feed, independent 5s expiry deferred during active touch; no floating overlay on answer targets. -->
 </body></html>
