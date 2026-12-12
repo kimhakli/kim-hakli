@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-12",
+  "questions": [
+    {
+      "region": "turkiye",
+      "cat": "aile",
+      "tag": "Okul projesi",
+      "title": "Çocuğun yarışmaya katılacak. Projesini ne kadar düzeltirsin?",
+      "story": "MEB'in sürdürülebilirlik yarışması duyurusundan esinlenen örnek olay: Çocuğun atıklardan bir tasarım yapmış. Fikri güzel ama uygulaması dağınık. Sen daha düzgün hale getirebileceğini biliyorsun.",
+      "a": "Fikir veririm ama çalışmanın son hali ona ait kalmalı; yarışma çocuğun emeğini ölçüyor.",
+      "b": "Fikir zaten onun. Birlikte düzeltmek de öğrenmenin parçası, yardım etmekten çekinmem.",
+      "sourceLabel": "MEB · 11 Aralık 2026",
+      "sourceUrl": "https://dhgm.meb.gov.tr/www/quotsas2027quot-ile-farkli-ulkelerden-ogrenciler-ortak-bir-cevre-duyarliliginda-bulusacak/icerik/1350/tr",
+      "traits": [
+        "fairness",
+        "empathy"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
+    },
+    {
+      "region": "turkiye",
+      "cat": "ilişki",
+      "tag": "Konum paylaşımı",
+      "title": "Eşin sürekli konum paylaşımı açmanızı istiyor.",
+      "story": "Akıllı cihazların mahremiyet risklerine ilişkin AA dosyasından esinlenen örnek olay: Eşin birbirinizin konumunu her an görebilmenizin eve dönüşleri planlamayı kolaylaştıracağını düşünüyor. Sen ise günlük hareketlerinin sürekli görünmesini istemiyorsun.",
+      "a": "İhtiyaç olduğunda haber veririm; sürekli konum paylaşmak zorunda değilim.",
+      "b": "İkimiz de kabul edersek karşılıklı konum paylaşımı pratik bir güvence olabilir.",
+      "sourceLabel": "Anadolu Ajansı · 11 Aralık 2026",
+      "sourceUrl": "https://h.aa.com.tr/tr/bilim-teknoloji/cihazlar-akillanirken-insan-hafizasindaki-sekmelere-ulasilamiyor/4155425",
+      "traits": [
+        "boundaries",
+        "trust"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
+    },
+    {
+      "region": "turkiye",
+      "cat": "günlük hayat",
+      "tag": "Kar tatili",
+      "title": "Kar tatilinde evden ödev yapamayan öğrenciler için teslim tarihi uzatılsın mı?",
+      "story": "Ankara'da eğitime kar nedeniyle ara verilmesi haberinden esinlenen örnek olay: Öğretmen ertesi güne bir ödev vermiş. Bazı öğrenciler evde bilgisayara erişemiyor, bazıları ise tatil gününde ödevi tamamlamış.",
+      "a": "Teslim tarihini herkes için uzatalım; evdeki imkânlar aynı değil.",
+      "b": "Yetiştirenlerin emeğini de gözetelim; yalnızca erişim sorunu yaşayanlara ek süre verelim.",
+      "sourceLabel": "DHA · 10 Aralık 2026",
+      "sourceUrl": "https://www.dha.com.tr/yerel-haberler/ankara/ankarada-egitime-kar-tatili-2998481",
+      "traits": [
+        "empathy",
+        "fairness"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
+    },
+    {
+      "region": "dunya",
+      "cat": "günlük hayat",
+      "tag": "Market indirimi",
+      "title": "İndirimdeki son beş kutuyu almak ister misin?",
+      "story": "İngiltere'de yıl sonu market indirimlerine ilişkin NielsenIQ verilerinden esinlenen örnek olay: Uzun süre saklanabilen ve düzenli tükettiğin bir ürün yarı fiyatına düşmüş. Rafta beş kutu kalmış; mağaza kişi başına sınır koymamış.",
+      "a": "İhtiyacım kadar alıp birkaç kutuyu başkalarına bırakırım; onlar da indirimden yararlansın.",
+      "b": "Beşini de kullanacağım ve mağaza sınır koymamış. Bütçemi korumak da benim sorumluluğum.",
+      "sourceLabel": "NielsenIQ · 8 Aralık 2026",
+      "sourceUrl": "https://nielseniq.com/global/en/news-center/2026/christmas-favourites-saved-a-muted-november-as-black-friday-stole-attention/",
+      "traits": [
+        "harmony",
+        "autonomy"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
+    },
+    {
+      "region": "dunya",
+      "cat": "arkadaşlık",
+      "tag": "Tatil yolculuğu",
+      "title": "Arabayı sen kullanacaksın. Hareket saatine tek başına karar verebilir misin?",
+      "story": "ABD'deki yıl sonu trafik yoğunluğu tahmininden esinlenen örnek olay: Üç arkadaş aynı arabayla tatile gidecek. Şoför trafiğe kalmamak için erken çıkmak istiyor. Diğerleri işleri nedeniyle öğleden sonra çıkmayı öneriyor; araç kullanabilecek başka kimse yok.",
+      "a": "Aracı ben kullanacağım; daha rahat ve güvenli sürebileceğim saati belirleme hakkım olmalı.",
+      "b": "Yolculuk hepimizin. Birlikte uygun bir saat bulmalı, sürücünün dinlenme ihtiyacına göre mola planlamalıyız.",
+      "sourceLabel": "AAA · 9 Aralık 2026",
+      "sourceUrl": "https://newsroom.aaa.com/2026/12/aaa-year-end-holiday-travel-forecast-2/",
+      "traits": [
+        "autonomy",
+        "harmony"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
+    }
+  ]
+}
