@@ -28,7 +28,7 @@ function build(root, io=fs){
  const ids=match[1].split(',').map(x=>Number(x.trim()));
  if(!ids.length||ids.some(id=>!Number.isSafeInteger(id)||id<1)||new Set(ids).size!==ids.length)throw Error('Invalid preview IDs');
  const textFiles=['index.html','robots.txt','sitemap.xml','ads.txt','gizlilik.html','iletisim.html','grup.html',...ids.map(id=>'ikilem/'+id+'/index.html')];
- const assets=['assets/favicon.svg','assets/social-cover.png'];
+ const assets=['assets/favicon.svg','assets/social-cover.png','assets/kafadengi-scenes-v1.avif'];
  const files=[...textFiles,...assets];
  // Preflight before touching the build output. Reject links and non-files.
  for(const rel of files){
