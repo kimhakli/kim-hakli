@@ -1,0 +1,98 @@
+name: Kafadengi daily publisher
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'content/daily-inbox.json'
+      - 'scripts/publish_daily.py'
+      - '.github/workflows/daily-publisher.yml'
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6,9 * * *'
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: kafadengi-daily-publisher
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout trusted main
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Validate actual site and publish today's batch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          day="$(TZ=Europe/Istanbul date +%F)"
+          receipt="content/published/$day.json"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            if ! git ls-files --error-unmatch "$receipt" >/dev/null 2>&1; then
+              rm -f -- "$receipt"
+            fi
+            python3 scripts/publish_daily.py
+            if [ ! -f "$receipt" ]; then
+              echo "No current batch or receipt. Tests passed; no publication."
+              exit 0
+            fi
+            gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.source.branch + ":" + .source.path' | grep -Fx 'main:/'
+            git add -- index.html "$receipt"
+            if git diff --cached --quiet; then
+              echo "Receipt already committed; checking live site."
+              break
+            fi
+            git diff --cached --stat
+            git commit -m "Publish daily dilemmas $day"
+            if git push origin HEAD:main; then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::Main changed or write failed; no force push attempted."
+              exit 1
+            fi
+          done
+          git fetch origin main
+          git reset --hard origin/main
+          test -f "$receipt"
+          echo "Verified main commit: $(git rev-parse HEAD)"
+          verify_live() {
+            python3 - "$receipt" <<'PY'
+          import json, pathlib, sys, urllib.request, re, time
+          r = json.loads(pathlib.Path(sys.argv[1]).read_text())
+          try:
+              request = urllib.request.Request("https://kafadengi.app/?daily_check=" + str(time.time_ns()), headers={"Cache-Control":"no-cache", "User-Agent":"Kafadengi publication verifier"})
+              with urllib.request.urlopen(request, timeout=15) as response:
+                  html = response.read().decode("utf-8")
+              match = re.search(r"const cases=\[\s*\n([\s\S]*?)\n\];", html)
+              cases = json.loads("[" + match[1] + "]")
+              assert all(any(c["id"] == i and c.get("publishedAt") == r["date"] for c in cases) for i in r["ids"])
+              print("LIVE VERIFIED:", r["date"], r["ids"])
+          except Exception as error:
+              print("Live check not yet confirmed:", type(error).__name__)
+              sys.exit(1)
+          PY
+          }
+          if verify_live; then
+            exit 0
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq '.status'
+          for i in $(seq 1 16); do
+            sleep 15
+            if verify_live; then
+              exit 0
+            fi
+          done
+          echo "::error::Content committed, but Pages live verification failed; check Pages build."
+          exit 1
