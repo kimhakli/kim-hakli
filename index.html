@@ -1830,4 +1830,30 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #feedPanel #feed .case .sides .side.vote.chosen :is(.side-label,.side-text){color:#fff!important}
 #feedPanel #feed .case .sides .side.vote{overflow-wrap:anywhere;min-width:0}
 </style>
+<style id="kd-responsive-polish">
+/* Scoped visual refinements: preserve all interaction and state selectors. */
+#feedPanel #feed .case .sides{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#feedPanel #feed .case .sides .side.vote{min-height:64px;padding:12px 14px;line-height:1.45;border-radius:14px;white-space:normal}
+#feedPanel #feed .case .sides .side.vote .side-label{font-size:12px;line-height:1.35;margin-bottom:5px}
+#feedPanel #feed .case .sides .side.vote .side-text{font-size:16px;line-height:1.45}
+#feedPanel #feed .case .editorial-context,#feedPanel #feed .case .story-text{font-size:16px;line-height:1.55}
+#feedPanel #feed .case .kd-story-hero{border-radius:16px}
+#feedPanel #feed .case .kd-story-hero>.kd-full-photo{filter:none}
+#feedPanel #feed .case .kd-story-shade{background:linear-gradient(180deg,transparent 0%,rgba(12,13,18,.86) 52%,#0c0d12 100%)}
+#feedPanel #feed .case .side.vote:focus-visible{outline:3px solid #7955f5;outline-offset:3px}
+#feedPanel #feed .case .case-footer{flex-wrap:wrap}
+#feedPanel #feed .case .case-meta{min-width:0;flex-wrap:wrap}
+#feedPanel #feed .case .tag-group{min-width:0}
+@media(max-width:700px){
+#feedPanel #feed .case .sides{grid-template-columns:minmax(0,1fr);gap:9px}
+#feedPanel #feed .case .sides .side.vote{min-height:60px;padding:11px 13px}
+#feedPanel.question-first #feed.quick-feed:has(>.case.quick-current),#feedPanel.question-first #feed.editorial-single:has(>.case){padding-inline:12px}
+#feedPanel #feed .case .kd-story-shade .story-title{font-size:clamp(23px,6vw,32px);line-height:1.15}
+}
+@media(min-width:701px){
+#feedPanel.question-first #feed.quick-feed,#feedPanel.question-first #feed.editorial-single{max-width:660px;margin-inline:auto}
+#feedPanel.question-first #feed .case .kd-story-hero{aspect-ratio:16/10}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
 </body></html>
