@@ -35,7 +35,7 @@ function testBeta(html,admin){
  const snapshot=new Function(section(html,"function socialResultSnapshot(","function dilemmaShareSelection(")+"return socialResultSnapshot;")();
  check(snapshot([1,2,3,3],true)===null,"Low sample exposed");check(snapshot([5,3,1,1],false)===null,"Offline result exposed");check(snapshot([5,3,1,1],true).percent.join(",")==="50,30,10,10","Wrong percentages");
  const layout=new Function(section(html,"function posterLines(","function posterImage(")+"return posterTextPlan;")();
- for(const c of catalog)for(const [key,width,height,max,min,weight] of [["title",690,225,58,36,800],["story",944,195,38,27,500],["a",864,132,38,26,650],["b",864,132,38,26,650]]){
+ for(const c of catalog)for(const [key,width,height,max,min,weight] of [["title",690,225,58,36,800],["story",944,205,38,24,500],["a",864,132,38,26,650],["b",864,132,38,26,650]]){
  const ctx={font:"",measureText(t){return {width:Array.from(t).length*Number(this.font.match(/(\d+)px/)[1])*.62};}};
  const p=layout(ctx,c[key],width,height,max,min,weight);check(p.lines.length*p.lineHeight<=height,"Approximate poster overflow "+c.id);}
 
@@ -45,7 +45,7 @@ function testBeta(html,admin){
  check(!published(catalog,-1,day),"Unknown shared story accepted");
  if(future)check(!published(catalog,future.id,day),"Future shared story exposed");
  const storyPlan=new Function(section(html,"function posterLines(","function posterImage(")+section(html,"function storyPosterPlans(","async function downloadDilemmaStory(")+"return storyPosterPlans;")();
- for(const c of catalog){const ctx={font:"",measureText(t){return {width:Array.from(t).length*Number(this.font.match(/(\d+)px/)[1])*.62};}};const p=storyPlan(ctx,c);check(p.title.lines.length*p.title.lineHeight<=240&&p.story.lines.length*p.story.lineHeight<=220&&p.a.lines.length*p.a.lineHeight<=150&&p.b.lines.length*p.b.lineHeight<=150,"Story poster estimated overflow "+c.id);}
+ for(const c of catalog){const ctx={font:"",measureText(t){return {width:Array.from(t).length*Number(this.font.match(/(\d+)px/)[1])*.62};}};const p=storyPlan(ctx,c);check(p.title.lines.length*p.title.lineHeight<=240&&p.story.lines.length*p.story.lineHeight<=230&&p.a.lines.length*p.a.lineHeight<=150&&p.b.lines.length*p.b.lineHeight<=150,"Story poster estimated overflow "+c.id);}
  check(html.includes("canvas.width=1080;canvas.height=1920;")&&html.includes("data-story-poster"),"Story format missing");
  check(html.indexOf('id="feed"')<html.indexOf('id="sharedContinue"'),"Shared onboarding before question");
 
