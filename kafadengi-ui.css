@@ -31,8 +31,8 @@
 .kd-group progress{height:7px;accent-color:#7954A8;margin:4px 0 12px}
 .kd-group #question{margin:7px 0 10px}.kd-group #story{font-size:15px;line-height:1.48}
 .kd-group .choices{gap:8px}.kd-group .choices button{background:var(--kd-soft);color:var(--kd-ink);border:1px solid var(--kd-edge);min-height:60px;border-radius:10px;text-align:left;font-size:15px;line-height:1.4}
-.kd-group .choices button:nth-child(1){background:var(--kd-a);border-color:var(--kd-a-line)}
-.kd-group .choices button:nth-child(2){background:var(--kd-b);border-color:var(--kd-b-line)}
+.kd-group .choices button:nth-child(1){background:var(--kd-a);color:var(--kd-ink);border-color:var(--kd-a-line)}
+.kd-group .choices button:nth-child(2){background:var(--kd-b);color:var(--kd-ink);border-color:var(--kd-b-line)}
 .kd-group .choices button[aria-pressed=true]{background:var(--kd-action);color:var(--kd-action-ink);border-color:var(--kd-action)}
 .kd-group .score{background:var(--kd-action);color:var(--kd-action-ink);border-radius:12px;font-family:var(--kd-heading);font-variant-numeric:tabular-nums}
 .kd-group .matrix{border-color:var(--kd-line)}.kd-group thead th:first-child,.kd-group tbody th{background:var(--kd-paper);color:var(--kd-ink);box-shadow:2px 0 0 var(--kd-line)}
