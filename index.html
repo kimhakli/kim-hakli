@@ -1104,7 +1104,7 @@ async function downloadDilemmaPoster(c,button,choice=null){
  if(button.disabled)return;button.disabled=true;const previous=button.textContent;button.textContent='Kart hazırlanıyor…';
  try{
   const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
-  const title=posterTextPlan(ctx,c.title,690,225,58,36,800),story=posterTextPlan(ctx,c.story,944,195,38,27,500),a=posterTextPlan(ctx,c.a,864,132,38,26,650),b=posterTextPlan(ctx,c.b,864,132,38,26,650);
+  const title=posterTextPlan(ctx,c.title,690,225,58,36,800),story=posterTextPlan(ctx,c.story,944,205,38,24,500),a=posterTextPlan(ctx,c.a,864,132,38,26,650),b=posterTextPlan(ctx,c.b,864,132,38,26,650);
   const art=await posterImage(dilemmaSpotArt[c.id]||fallbackDilemmaArt);ctx.fillStyle='#302039';ctx.fillRect(0,0,1080,1350);
   ctx.fillStyle='#FFF9F2';ctx.font='800 58px system-ui, sans-serif';ctx.textBaseline='top';ctx.fillText('kafadengi.',68,52);
   ctx.fillStyle='#D9C8FF';ctx.font='700 27px system-ui, sans-serif';ctx.textAlign='right';ctx.fillText('İKİLEM #'+String(c.id).padStart(3,'0'),1012,76);ctx.textAlign='left';
@@ -1120,7 +1120,7 @@ async function downloadDilemmaPoster(c,button,choice=null){
 }
 
 
-function storyPosterPlans(ctx,c){return {title:posterTextPlan(ctx,c.title,690,240,60,36,800),story:posterTextPlan(ctx,c.story,944,220,40,28,500),a:posterTextPlan(ctx,c.a,864,150,42,26,650),b:posterTextPlan(ctx,c.b,864,150,42,26,650)};}
+function storyPosterPlans(ctx,c){return {title:posterTextPlan(ctx,c.title,690,240,60,36,800),story:posterTextPlan(ctx,c.story,944,230,40,24,500),a:posterTextPlan(ctx,c.a,864,150,42,26,650),b:posterTextPlan(ctx,c.b,864,150,42,26,650)};}
 async function downloadDilemmaStory(c,button,choice=null){
  if(button.disabled)return;button.disabled=true;const prev=button.textContent;button.textContent='Hikâye hazırlanıyor…';
  try{const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1920;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');const p=storyPosterPlans(ctx,c),art=await posterImage(dilemmaSpotArt[c.id]||fallbackDilemmaArt);
