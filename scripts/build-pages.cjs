@@ -18,46 +18,37 @@ function preparePreview(content,id){
  const next='<script>const target=('+launchRedirect.toString()+')('+id+',location.search);const link=document.querySelector(\'a[href="../../#ikilem-'+id+'"]\');if(link)link.setAttribute("href",target);location.replace(target);</script>';
  return content.replace(old,next);
 }
-function build(root, io=fs){
- const out=path.join(root,'dist');
- const old='https://kimhakli.github.io/kim-hakli/';
- const domain='https://kafadengi.app/';
- const index=io.readFileSync(path.join(root,'index.html'),'utf8');
- const match=index.match(/const previewStoryIds=new Set\(\[([\d,\s]+)\]\);/);
- if(!match)throw Error('Preview manifest missing');
- const ids=match[1].split(',').map(x=>Number(x.trim()));
- if(!ids.length||ids.some(id=>!Number.isSafeInteger(id)||id<1)||new Set(ids).size!==ids.length)throw Error('Invalid preview IDs');
- const textFiles=['index.html','robots.txt','sitemap.xml','ads.txt','gizlilik.html','iletisim.html','grup.html',...ids.map(id=>'ikilem/'+id+'/index.html')];
+function escapeHTML(v){return String(v).replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));}
+function catalog(html){
+ const from=html.indexOf('const cases=['),to=html.indexOf('\n];',from);if(from<0||to<0)throw Error('Missing catalog');
+ const rows=JSON.parse(html.slice(from+'const cases='.length,to+2));
+ if(!Array.isArray(rows)||!rows.length||rows.some(c=>!Number.isSafeInteger(c.id)||c.id<1||!/^\d{4}-\d{2}-\d{2}$/.test(c.publishedAt)||typeof c.title!=='string'||typeof c.story!=='string')||new Set(rows.map(c=>c.id)).size!==rows.length)throw Error('Invalid catalog');
+ return rows;
+}
+function previewHTML(c,domain){
+ const title=escapeHTML(c.title),desc=escapeHTML(c.story+' Sen hangi taraftasın?'),url=domain+'ikilem/'+c.id+'/',cover=domain+'assets/social-cover.png';
+ return '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+title+' | Kafadengi</title><meta name="description" content="'+desc+'"><link rel="canonical" href="'+url+'"><meta property="og:type" content="article"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Kafadengi"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+desc+'"><meta property="og:url" content="'+url+'"><meta property="og:image" content="'+cover+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+title+'"><meta name="twitter:description" content="'+desc+'"><meta name="twitter:image" content="'+cover+'"><link rel="icon" href="../../assets/favicon.svg"><link rel="stylesheet" href="../../kafadengi-ui.css"><style>body{margin:0;background:#F1EDF8;color:#302039;font:16px/1.5 system-ui}main{max-width:640px;margin:auto;padding:20px}article{background:#FFFDF8;border:1px solid #A99AB8;border-radius:14px;padding:18px;box-shadow:0 4px 0 #BEB0CE}h1{font-size:clamp(26px,6vw,38px);line-height:1.15}p.choice{padding:12px;border-radius:8px;background:#FFF0EC}p.choice+ p.choice{background:#F0E9FC}a{display:inline-block;background:#302039;color:white;padding:12px 18px;border-radius:8px;font-weight:700;text-decoration:none}</style></head><body><main><p><strong>kafadengi.</strong> / İKİLEM '+c.id+'</p><article><h1>'+title+'</h1><p>'+escapeHTML(c.story)+'</p><p class="choice"><strong>A</strong> · '+escapeHTML(c.a)+'</p><p class="choice"><strong>B</strong> · '+escapeHTML(c.b)+'</p><a href="../../#ikilem-'+c.id+'">İkilemi cevapla →</a><p>5 cevapta ilk Pusulan hazır. Üyelik gerekmez.</p></article></main><script>location.replace(\'../../#ikilem-'+c.id+'\');</script></body></html>';
+}
+function build(root,io=fs,today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())){
+ const out=path.join(root,'dist'),domain='https://kafadengi.app/';
+ const textFiles=['index.html','robots.txt','ads.txt','gizlilik.html','iletisim.html','grup.html','kafadengi-ui.css'];
  const assets=['assets/favicon.svg','assets/social-cover.png','assets/kafadengi-scenes-v1.avif'];
- const files=[...textFiles,...assets];
- // Preflight before touching the build output. Reject links and non-files.
- for(const rel of files){
+ for(const rel of [...textFiles,...assets]){
   let current=root;
-  for(const segment of rel.split('/')){
-   current=path.join(current,segment);
-   if(io.lstatSync(current).isSymbolicLink())throw Error('Unexpected symlink: '+rel);
-  }
+  for(const segment of rel.split('/')){current=path.join(current,segment);if(io.lstatSync(current).isSymbolicLink())throw Error('Unexpected symlink: '+rel);}
   if(!io.lstatSync(current).isFile())throw Error('Missing public file: '+rel);
  }
  if(io.existsSync(out)&&io.lstatSync(out).isSymbolicLink())throw Error('Output is a symlink');
- const texts=textFiles.map(rel=>{
-  let content=io.readFileSync(path.join(root,rel),'utf8');
-  if(rel.startsWith('ikilem/')) {
-   // Only replace known old absolute domain references; keep relative navigation intact.
-   content=content.split(old).join(domain);
-   content=preparePreview(content,Number(rel.split('/')[1]));
-   if(!content.includes('rel="canonical" href="'+domain+rel.replace('index.html','')+'"'))throw Error('Unexpected canonical: '+rel);
-  }
-  return {rel,content};
- });
+ const index=io.readFileSync(path.join(root,'index.html'),'utf8'),published=catalog(index).filter(c=>c.publishedAt<=today);
+ const marker=/const previewStoryIds=new Set\(\[[\d,\s]+\]\);/g;if((index.match(marker)||[]).length!==1)throw Error('Preview manifest missing');
+ const manifest='const previewStoryIds=new Set('+JSON.stringify(published.map(c=>c.id))+');';
+ const texts=textFiles.map(rel=>({rel,content:rel==='index.html'?index.replace(marker,manifest):io.readFileSync(path.join(root,rel),'utf8')}));
+ for(const c of published)texts.push({rel:'ikilem/'+c.id+'/index.html',content:preparePreview(previewHTML(c,domain),c.id)});
+ texts.push({rel:'sitemap.xml',content:'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[domain,...published.map(c=>domain+'ikilem/'+c.id+'/')].map(url=>'  <url><loc>'+url+'</loc></url>').join('\n')+'\n</urlset>\n'});
  io.rmSync(out,{recursive:true,force:true});
- for(const {rel,content} of texts){
-  const dest=path.join(out,rel);io.mkdirSync(path.dirname(dest),{recursive:true});io.writeFileSync(dest,content,'utf8');
- }
- for(const rel of assets){
-  const dest=path.join(out,rel);io.mkdirSync(path.dirname(dest),{recursive:true});io.copyFileSync(path.join(root,rel),dest);
- }
- return files.length;
+ for(const {rel,content} of texts){const dest=path.join(out,rel);io.mkdirSync(path.dirname(dest),{recursive:true});io.writeFileSync(dest,content,'utf8');}
+ for(const rel of assets){const dest=path.join(out,rel);io.mkdirSync(path.dirname(dest),{recursive:true});io.copyFileSync(path.join(root,rel),dest);}
+ return texts.length+assets.length;
 }
 if(require.main===module)console.log('Cloudflare Pages: '+build(path.resolve(__dirname,'..'))+' public files prepared.');
-module.exports={build,launchRedirect,preparePreview};
+module.exports={build,launchRedirect,preparePreview,catalog,previewHTML};
