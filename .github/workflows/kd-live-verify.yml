@@ -1,0 +1,31 @@
+name: Verify live Kafadengi assets
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/kd-live-verify.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare live bytes with repository
+        run: |
+          set -eu
+          for attempt in $(seq 1 12); do
+            ok=1
+            for name in office cafe flight; do
+              if curl -fsSL --max-time 15 "https://kafadengi.app/assets/$name.webp?v=$GITHUB_SHA" -o "/tmp/$name.webp" && cmp -s "assets/$name.webp" "/tmp/$name.webp"; then
+                echo "$name MATCH $(git hash-object /tmp/$name.webp)"
+              else
+                echo "$name NOT MATCHED"
+                ok=0
+              fi
+            done
+            if [ "$ok" = 1 ]; then exit 0; fi
+            sleep 15
+          done
+          exit 1
