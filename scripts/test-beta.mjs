@@ -23,7 +23,8 @@ function testBeta(html,admin){
  check(!!restore(round),"Partial round cannot resume");check(!restore(round,"test-b"),"Cross-account round leakage");check(!restore({...round,ids:[first[0].id,first[0].id]}),"Duplicate saved ID");check(!restore(round,round.owner,day,()=>true),"Completed round restored");check(!restore(round,round.owner,"2099-01-01"),"Stale round restored");
  const edition=new Function(section(html,"function dailyEdition(","function updateDailyEdition(")+"return dailyEdition;")();
  const todays=catalog.filter(c=>c.publishedAt===day);check(edition(catalog,day,()=>false).remaining===todays.length&&edition(catalog,day,()=>true).remaining===0,"Daily new question count");
- const journey=new Function(section(html,"function journeyProgress(","function updateDiscoveryJourney(")+"return journeyProgress;")();
+ const threshold=html.match(/const FIRST_PORTRAIT_MIN=(\d+);/);check(threshold&&Number(threshold[1])===5,"Portrait threshold changed");
+ const journey=new Function(threshold[0]+section(html,"function journeyProgress(","function updateDiscoveryJourney(")+"return journeyProgress;")();
  for(const count of [0,1,4,9,10,19,20,40])check(journey(count).every(x=>x.remaining===Math.max(0,x.target-count)&&x.reached===(count>=x.target)),"Progress milestone");
  const choice=new Function(section(html,"function shareChoiceLabel(","function socialResultSnapshot(")+"return shareChoiceLabel;")();
  const share=new Function("shareChoiceLabel","dilemmaShareURL",section(html,"function dilemmaSocialText(","async function copyDilemmaShare(")+"return dilemmaSocialText;")(choice,c=>"https://example.invalid/ikilem/"+c.id+"/");
@@ -49,14 +50,14 @@ function testBeta(html,admin){
  check(html.indexOf('id="feed"')<html.indexOf('id="sharedContinue"'),"Shared onboarding before question");
 
 
- const portrait=new Function("const FIRST_PORTRAIT_MIN=5;"+section(html,"const traitInfo=","const votesLocal=")+section(html,"const profilePairs=","const additionalPeers=")+section(html,"function historicalPeer(","function peerCollection(")+section(html,"function posterLines(","function posterImage(")+section(html,"const portraitAccents=","function clearPortraitCache(")+"return {portraitExportModel,portraitCardLayout,personaDetails,profilePairs};")();
+ const portrait=new Function(threshold[0]+section(html,"const traitInfo=","const votesLocal=")+section(html,"const profilePairs=","const additionalPeers=")+section(html,"function historicalPeer(","function peerCollection(")+section(html,"function posterLines(","function posterImage(")+section(html,"const portraitAccents=","function clearPortraitCache(")+"return {portraitExportModel,portraitCardLayout,personaDetails,profilePairs};")();
  const keys=Object.keys(portrait.personaDetails);let portraitCombinations=0;
  function testPortrait(p){for(const format of ["story","post"])for(const values of [true,false])for(const peer of [true,false]){
  const m=portrait.portraitExportModel(p,{format,values,peer});check(!!m,"Valid portrait rejected");check(m.width===1080&&m.height===(format==="post"?1350:1920),"Portrait format");
  check(!JSON.stringify(m).includes("PRIVATE_TEST")&&(!values?m.values.length===0:m.values.every(x=>x.percent===Math.round(x.count*100/p.total)))&&(!peer?m.peer===null:!!m.peer),"Portrait export privacy or percentage");
  const ctx={font:"",measureText(t){return {width:Array.from(t).length*Number(this.font.match(/(\d+)px/)[1])*.62};}};
  const l=portrait.portraitCardLayout(ctx,m,"kimhakli.github.io/kim-hakli");
- check(l.titleY+l.title.lines.length*l.title.lineHeight<=l.quoteY&&l.quoteY+l.quote.lines.length*l.quote.lineHeight<=l.top+456&&l.peerY+205<=l.footerY&&l.footerY+130<=m.height,"Portrait estimated overflow");
+ check(l.titleY+l.title.lines.length*l.title.lineHeight<=l.artY&&l.quoteY+l.quote.lines.length*l.quote.lineHeight<=l.valuesY&&l.contentBottom<=l.footerY-57&&l.footerY+130<=m.height,"Portrait estimated overflow");
  portraitCombinations++;
  }}
  for(const top of keys)for(const second of [null,...keys.filter(k=>k!==top)]){const ranked=second?[top,second]:[top],title=second?portrait.profilePairs[[top,second].sort().join("|")]:portrait.personaDetails[top][0];check(!!title,"Portrait pair title missing");testPortrait({title,quote:portrait.personaDetails[top][1],total:second?10:5,top,ranked,scores:second?{[top]:7,[second]:3}:{[top]:5},stage:second?"Gelişen portre":"İlk izlenim",privateNote:"PRIVATE_TEST",email:"PRIVATE_TEST"});}
