@@ -2,13 +2,15 @@
 function runSharedGrowthTests(html){
  const start=html.indexOf('function sharedNextStep('),end=html.indexOf('function continueSharedRound()',start);
  if(start<0||end<0)throw Error('Missing shared onboarding model');
- const step=new Function(html.slice(start,end)+'\nreturn sharedNextStep;')();
+ const minimum=html.match(/const FIRST_PORTRAIT_MIN=(\d+);/);if(!minimum)throw Error('Missing portrait threshold');
+ const step=new Function('const FIRST_PORTRAIT_MIN='+minimum[1]+';\n'+html.slice(start,end)+'\nreturn sharedNextStep;')();
  const assert=(ok,msg)=>{if(!ok)throw Error(msg);};
  const checks=[
  ['Loading state does not claim progress',()=>{const x=step(0,100,false,false);assert(x.action==='quick'&&x.text.includes('yükleniyor'),'Loading');}],
  ['Unanswered story allows optional exploration',()=>{const x=step(10,100,false,true);assert(x.action==='quick','No forced milestone before answer');}],
- ['First answer leads toward Pusula',()=>{const x=step(1,99,true,true);assert(x.action==='quick'&&x.text.startsWith('3 cevap'),'Three remaining');}],
- ['Fourth answer reveals Pusula',()=>{const x=step(4,96,true,true);assert(x.action==='profile'&&x.more,'Profile with optional continuation');}],
+ ['First answer leads toward Pusula',()=>{const x=step(1,99,true,true);assert(x.action==='quick'&&x.text.startsWith('4 cevap'),'Four remaining');}],
+ ['Fourth answer still needs one decision',()=>{const x=step(4,96,true,true);assert(x.action==='quick'&&x.text.startsWith('1 cevap'),'One remaining');}],
+ ['Fifth answer reveals Pusula',()=>{const x=step(5,95,true,true);assert(x.action==='profile'&&x.more,'Profile with optional continuation');}],
  ['Tenth answer leads to friend invitation',()=>{const x=step(10,90,true,true);assert(x.action==='match'&&x.more,'Invitation');}],
  ['Completed archive does not promise more questions',()=>{const x=step(60,0,true,true);assert(x.action==='match'&&!x.more,'No extra questions');}],
  ['Small archive completion gives honest next step',()=>{const x=step(3,0,true,true);assert(!x.more&&x.text.includes('tekrar gel'),'No false milestone');}],
