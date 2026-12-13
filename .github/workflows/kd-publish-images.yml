@@ -1,0 +1,45 @@
+name: Publish validated Kafadengi images
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/kd-publish-images.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: kd-image-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kd-generated-webp
+          run-id: 49141515807
+          github-token: ${{ github.token }}
+          path: generated
+      - name: Validate and commit only image assets
+        run: |
+          python -m pip install Pillow==11.3.0
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import shutil
+          names=['office','cafe','flight']
+          for name in names:
+              p=Path('generated')/(name+'.webp')
+              with Image.open(p) as im:
+                  assert im.format=='WEBP' and im.width>=1080 and p.stat().st_size<=200000
+                  im.load()
+          for name in names:
+              shutil.copyfile('generated/'+name+'.webp','assets/'+name+'.webp')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/office.webp assets/cafe.webp assets/flight.webp
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish validated Kafadengi photographs"
+          git push origin HEAD:main
