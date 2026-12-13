@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
 concurrency:
   group: kd-image-generation
   cancel-in-progress: false
@@ -66,3 +67,23 @@ jobs:
           git diff --cached --quiet && exit 0
           git commit -m "Publish validated Kafadengi photographs"
           git push origin HEAD:main
+      - name: Request Pages build explicitly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Verify published assets
+        run: |
+          set -eu
+          for attempt in $(seq 1 20); do
+            ok=1
+            for name in office cafe flight; do
+              if curl -fsSL --max-time 15 "https://kafadengi.app/assets/$name.webp?v=$(git rev-parse HEAD)-$attempt" -o "/tmp/$name.webp" && cmp -s "assets/$name.webp" "/tmp/$name.webp"; then
+                echo "$name MATCH"
+              else
+                ok=0
+              fi
+            done
+            if [ "$ok" = 1 ]; then exit 0; fi
+            sleep 15
+          done
+          exit 1
