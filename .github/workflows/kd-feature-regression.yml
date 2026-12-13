@@ -32,3 +32,38 @@ jobs:
       - name: Beta regression suite
         if: always()
         run: node scripts/test-beta.mjs
+      - name: Install browser
+        if: always()
+        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: Browser portrait PNG regression
+        if: always()
+        run: |
+          node <<'JS'
+          const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('node:assert/strict');
+          (async()=>{
+            const h=fs.readFileSync('index.html','utf8');
+            const section=(a,b)=>h.slice(h.indexOf(a),h.indexOf(b,h.indexOf(a)+a.length));
+            const source=h.match(/const FIRST_PORTRAIT_MIN=\d+;/)[0]+section('const traitInfo=','const votesLocal=')+section('const profilePairs=','function historicalPeer(')+section('function historicalPeer(','function peerCollection(')+section('function posterLines(','function posterImage(')+section('const portraitAccents=','function isCurrentPortraitEntry(');
+            const browser=await chromium.launch();
+            try{
+              const page=await browser.newPage();
+              const results=await page.evaluate(async source=>{
+                const api=new Function(source+';return {portraitExportModel,portraitCardLayout,paintPortraitCard,peerArtURL};')();
+                const p={title:'Test portre',quote:'Test',total:5,top:'empathy',ranked:['empathy'],scores:{empathy:5},stage:'İlk izlenim'};
+                if(api.portraitExportModel({...p,total:4})!==null)throw Error('Early portrait');
+                const out=[];
+                for(const format of ['story','post']){
+                  const m=api.portraitExportModel(p,{format,peer:true});
+                  const c=document.createElement('canvas');c.width=m.width;c.height=m.height;
+                  const g=c.getContext('2d'),art=new Image();art.src=api.peerArtURL(m.peer.name);await art.decode();
+                  const text=[],fill=g.fillText.bind(g);g.fillText=(t,...args)=>{text.push(t);fill(t,...args);};
+                  api.paintPortraitCard(g,m,api.portraitCardLayout(g,m,'kafadengi.app'),art);
+                  const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+                  out.push({format,width:c.width,height:c.height,bytes:blob.size,peer:m.peer.name,painted:text.join(' ').includes(m.peer.name),privatePeer:api.portraitExportModel(p,{format,peer:false}).peer});
+                }
+                return out;
+              },source);
+              for(const r of results){assert.equal(r.width,1080);assert.equal(r.height,r.format==='story'?1920:1350);assert.ok(r.bytes>1000&&r.painted);assert.equal(r.privatePeer,null);console.log('PNG PASS',r);}
+            }finally{await browser.close();}
+          })().catch(e=>{console.error(e);process.exitCode=1;});
+          JS
