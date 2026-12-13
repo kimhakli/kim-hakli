@@ -6,12 +6,17 @@ on:
     paths: ['.github/workflows/kd-live-verify.yml']
 permissions:
   contents: read
+  pages: write
 jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
+      - name: Request Pages build explicitly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
       - name: Compare live bytes with repository
         run: |
           set -eu
