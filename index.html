@@ -1801,4 +1801,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:350px){#feed .case .kd-story-hero{min-height:175px}#feedPanel #feed .case .kd-story-shade .story-title{font-size:23px}}
 </style>
 <style>#feed .case .kd-story-hero>.kd-full-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;border-radius:0}</style>
+
+<style>
+/* Kafadengi vivid mobile deck — visual only, no gesture or voting changes. */
+:root{--kd-deck-felt:#e9eaee;--kd-back-near:#ff5278;--kd-back-far:#19d9a0;--kd-back-line:#202128;--kd-card-edge:#e0e1e5;--kd-deck-white:#fff;--kd-card-ink:#17181d}
+:root[data-theme="dark"]{--kd-deck-felt:#141416;--kd-back-near:#e83c68;--kd-back-far:#19d9a0;--kd-back-line:#17181d;--kd-card-edge:#34353b;--kd-deck-white:#23242a;--kd-card-ink:#fafafc}
+#feedPanel.question-first #feed.quick-feed>.case.quick-current,#feedPanel.question-first #feed.editorial-single>.case{border:0;border-radius:22px;box-shadow:0 8px 26px #0002}
+#feedPanel.question-first #feed>.kd-deck-back{border:0;border-radius:22px}
+#feedPanel.question-first #feed>.kd-deck-back::before{display:none}
+#feedPanel.question-first #feed .case .kd-story-hero{margin-inline:-5px;border-radius:17px;aspect-ratio:4/3;min-height:220px;background:#17181d}
+#feed .case .kd-story-hero>.kd-full-photo,#feed .case .kd-story-hero img{filter:saturate(1.14) contrast(1.04)}
+#feed .case .kd-story-shade{padding:68px 16px 16px;background:linear-gradient(180deg,transparent 0%,rgba(12,13,18,.82) 52%,#0c0d12 100%)}
+#feedPanel #feed .case .kd-story-shade .story-title{color:#fff!important;font-weight:800;text-shadow:0 2px 5px #0009}
+#feedPanel.question-first #feed .case .sides .side.vote:not(.chosen){background:#ff5278;border-color:transparent;color:#17181d;border-radius:14px}
+#feedPanel.question-first #feed .case .sides .side.vote:nth-child(2):not(.chosen){background:#19d9a0;border-color:transparent;color:#17181d}
+#feedPanel.question-first #feed .case .sides .side.vote:not(.chosen) :is(.side-label,.side-text){color:#17181d!important}
+#feedPanel.question-first #feed .case .sides .side.vote.chosen{background:#17181d;border:2px solid #7955f5;color:#fff;border-radius:14px}
+#feedPanel.question-first #feed .case .sides .side.vote.chosen :is(.side-label,.side-text){color:#fff!important}
+#feedPanel.question-first #feed .case .side.vote:focus-visible{outline:3px solid #7955f5;outline-offset:3px}
+@media(max-width:700px){#feedPanel.question-first #feed .case .kd-story-hero{aspect-ratio:4/3;min-height:205px;margin-inline:-5px}#feed .case .kd-story-shade{padding:54px 13px 13px}}
+</style>
 </body></html>
