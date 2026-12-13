@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 CASES = re.compile(r"(const cases=\[\s*\n)([\s\S]*?)(\n\];)")
 TRAITS = re.compile(r"(const voteTraits=\{)([^\n]*?)(\};)")
+EDITORIAL = re.compile(r"(const editorialCards=\{)([^\n]*?)(\};)")
+EDITORIAL_MOTIFS = {"sosyal medya":"phone","arkadaşlık":"mic","aile":"book","para":"receipt","iş":"briefcase","ilişki":"mirror","günlük hayat":"calendar"}
 FIELDS = {"region", "cat", "tag", "title", "story", "a", "b", "sourceType", "sourceLabel", "sourceUrl", "traits"}
 TRAIT_KEYS = {"boundaries", "empathy", "fairness", "harmony", "autonomy", "nuance", "critical", "trust"}
 REGIONS = {"turkiye", "dunya"}
@@ -70,6 +72,11 @@ def prepare(html, batch, date):
     questions = batch["questions"]
     require(type(questions) is list and len(questions) == 5, "Exactly five questions required")
     c, t, old, old_traits = parse(html)
+    em = list(EDITORIAL.finditer(html))
+    require(len(em) == 1, "Missing editorial card catalog; no write")
+    e = em[0]
+    old_editorial = strict_json("{" + e[2] + "}")
+    require(set(old_editorial) == set(str(q["id"]) for q in old), "Existing editorial coverage is incomplete; no write")
     titles = {normalized(x["title"]) for x in old}
     urls = {x.get("sourceUrl") for x in old if x.get("sourceUrl")}
     ids = []
@@ -104,8 +111,11 @@ def prepare(html, batch, date):
     require(sum(q["region"] == "turkiye" for q in new) == 3, "Expected 3 Turkey / 2 world")
     case_insert = ",\n".join(map(json_js, new)) + ",\n"
     trait_insert = "".join(f"{k}:{json_js(v)}," for k, v in new_traits.items())
+    # Preserve the original wording; a category-appropriate drawn motif is the safe fallback.
+    new_editorial = {str(q["id"]): {"kind": "poster", "heading": q["title"], "context": q["story"], "motif": EDITORIAL_MOTIFS[q["cat"]]} for q in new}
+    editorial_insert = json_js(new_editorial)[1:-1] + ","
     # Insert from right to left; no regeneration or reformatting of existing code/data.
-    insertions = sorted([(c.start(2), case_insert), (t.start(2), trait_insert)], reverse=True)
+    insertions = sorted([(c.start(2), case_insert), (t.start(2), trait_insert), (e.start(2), editorial_insert)], reverse=True)
     output = html
     for offset, value in insertions:
         output = output[:offset] + value + output[offset:]
@@ -114,8 +124,10 @@ def prepare(html, batch, date):
     require(actual_traits == {**old_traits, **new_traits}, "Existing traits changed")
     # Exact round trip, proving every other original byte remains unchanged.
     cc, tt, _, _ = parse(output)
+    ee = EDITORIAL.search(output)
+    require(ee is not None and strict_json("{" + ee[2] + "}") == {**old_editorial, **new_editorial}, "Editorial coverage changed")
     restored = output
-    for offset, value in sorted([(cc.start(2), case_insert), (tt.start(2), trait_insert)], reverse=True):
+    for offset, value in sorted([(cc.start(2), case_insert), (tt.start(2), trait_insert), (ee.start(2), editorial_insert)], reverse=True):
         require(restored[offset:offset+len(value)] == value, "Insertion mismatch")
         restored = restored[:offset] + restored[offset+len(value):]
     require(restored == html, "Unexpected changes outside content")
@@ -151,7 +163,7 @@ def self_test(html):
         pass
     else:
         raise AssertionError("Duplicate batch accepted")
-    print("PASS: existing inline JavaScript, insertion, old data, traits, dates, duplicate and invalid batch tests (no files changed)")
+    print("PASS: existing inline JavaScript, insertion, editorial coverage, old data, traits, dates, duplicate and invalid batch tests (no files changed)")
 
 def main():
     path = ROOT / "index.html"
