@@ -1043,6 +1043,7 @@ function routeScreen(){const hash=location.hash.slice(1);const question=hash.mat
 document.querySelectorAll('[data-screen]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(a.dataset.screen==='feedPanel'&&period==='shared'){startQuickRound({scroll:false});return;}openScreen(a.dataset.screen);}));
 document.querySelectorAll('a[href="#feed"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openScreen('feedPanel');me('feedHeading').scrollIntoView({block:'start'});}));
 me('homeProgressOpen').onclick=()=>openScreen('profilePanel');
+window.addEventListener('hashchange',()=>{const q=location.hash.match(/^#ikilem-(\d+)$/);if(q&&(period!=='shared'||sharedStoryId!==Number(q[1])))routeScreen();});
 window.addEventListener('popstate',()=>{const before=currentScreen;const token=new URLSearchParams(location.hash.slice(1)).get('uyum');const nextToken=matchIdValid(token)?token:null;if(nextToken!==matchToken){matchToken=nextToken;resetMatchUI();render();void initMatch();}routeScreen();if(before!==currentScreen){const panel=me(currentScreen);const target=panel.querySelector('h2,h1')||panel;target.setAttribute('tabindex','-1');target.focus({preventScroll:true});}});
 function sharedNextStep(n,remaining,answered,ready){
  if(!ready)return {title:'Bir ikilemden daha fazlası.',text:'Cevapların yükleniyor.',label:'Hızlı oyla →',action:'quick',more:false};
