@@ -1,0 +1,34 @@
+name: Feature preservation regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html','grup.html','tests/**','scripts/test-beta.mjs','.github/workflows/kd-feature-regression.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Existing offline regression suites
+        run: |
+          status=0
+          for test in tests/*.test.cjs; do node "$test" || status=1; done
+          exit "$status"
+      - name: Historical companion preservation
+        if: always()
+        run: |
+          node <<'JS'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const h=fs.readFileSync('index.html','utf8');
+          for(const token of ['const historicalPeers=','const additionalPeers=','function peerCollection(','function peerArtHTML(','function portraitExportModel(','id="portraitIncludePeer"','TARİHTEN KAFADENGİN','me(\'portraitDetails\').open=true;','id="matchCreate"','id="matchFinish"','data-story-poster','quick-current','quick-exiting'])assert.ok(h.includes(token),token);
+          assert.ok(fs.existsSync('grup.html'),'Group page');
+          console.log('Feature presence checks passed');
+          JS
+      - name: Beta regression suite
+        if: always()
+        run: node scripts/test-beta.mjs
