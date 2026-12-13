@@ -1821,4 +1821,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #feedPanel.question-first #feed .case .side.vote:focus-visible{outline:3px solid #7955f5;outline-offset:3px}
 @media(max-width:700px){#feedPanel.question-first #feed .case .kd-story-hero{aspect-ratio:4/3;min-height:205px;margin-inline:-5px}#feed .case .kd-story-shade{padding:54px 13px 13px}}
 </style>
+<style>
+/* Consistent answer contrast in both list and quick modes. */
+#feedPanel #feed .case .sides .side.vote:not(.chosen){background:#ff5278;border-color:transparent;color:#17181d;border-radius:14px}
+#feedPanel #feed .case .sides .side.vote:nth-child(2):not(.chosen){background:#19d9a0;border-color:transparent;color:#17181d}
+#feedPanel #feed .case .sides .side.vote:not(.chosen) :is(.side-label,.side-text){color:#17181d!important}
+#feedPanel #feed .case .sides .side.vote.chosen{background:#17181d;border-color:#7955f5;color:#fff}
+#feedPanel #feed .case .sides .side.vote.chosen :is(.side-label,.side-text){color:#fff!important}
+#feedPanel #feed .case .sides .side.vote{overflow-wrap:anywhere;min-width:0}
+</style>
 </body></html>
