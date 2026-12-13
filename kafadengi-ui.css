@@ -1,0 +1,45 @@
+/* Shared Kafadengi editorial surfaces. No motion or voting rules. */
+:root{--kd-paper:#FFFEFC;--kd-page:#F1EDF8;--kd-ink:#302039;--kd-muted:#62536F;--kd-line:#D7CCE3;--kd-edge:#A99AB8;--kd-depth:#BEB0CE;--kd-soft:#EDE6F5;--kd-action:#302039;--kd-action-ink:#FFFFFF;--kd-a:#FFF0EC;--kd-a-line:#DDB0A7;--kd-b:#F0E9FC;--kd-b-line:#C8B4E8;--kd-shadow:rgba(40,27,52,.12);--kd-radius:16px;--kd-heading:"Bricolage Grotesque",system-ui,sans-serif}
+:root[data-theme="dark"]{--kd-paper:#352B43;--kd-page:#19151F;--kd-ink:#F6F0FC;--kd-muted:#C3B7CF;--kd-line:#635572;--kd-edge:#9885AE;--kd-depth:#534568;--kd-soft:#342B40;--kd-action:#B9A5F6;--kd-action-ink:#21182D;--kd-a:#482C31;--kd-a-line:#9D665F;--kd-b:#392D52;--kd-b-line:#856AB1;--kd-shadow:rgba(0,0,0,.32)}
+#profilePanel,#matchPanel,#regionPanel,#discoveryPanel,.kd-group main>section{background:var(--kd-paper);color:var(--kd-ink);border:1px solid var(--kd-edge);border-radius:var(--kd-radius);padding:22px;margin:12px 0 22px;box-shadow:0 3px 0 var(--kd-depth),0 8px 16px var(--kd-shadow);min-width:0}
+#profilePanel .profile-kicker,#matchPanel .match-eyebrow,#regionPanel .match-eyebrow,#discoveryPanel .match-eyebrow,.kd-group .kicker{font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--kd-muted);border-bottom:1px solid var(--kd-line);padding-bottom:9px;margin:0 0 12px}
+#profilePanel .profile-name,#profilePanel #portraitReadyHeading,#matchPanel h2,#regionPanel h2,#discoveryPanel h2,.kd-group h1,.kd-group h2{font-family:var(--kd-heading);font-weight:750;line-height:1.13;letter-spacing:-.035em;color:var(--kd-ink);overflow-wrap:anywhere}
+#matchPanel h2,#regionPanel h2,#discoveryPanel h2,.kd-group h2{font-size:clamp(24px,5.4vw,34px);margin:0 0 12px}
+#profilePanel #portraitReadyHeading{font-size:clamp(24px,5.4vw,32px);margin:0 0 12px}
+#profilePanel .profile-desc,#matchPanel>p,#regionPanel>p,#discoveryPanel>p,.kd-group main>section>p{font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+#profilePanel .portrait-share-editor{border:0;background:transparent;padding:0;min-width:0}
+#profilePanel #portraitPreview{border:1px solid var(--kd-line);border-radius:10px;box-shadow:0 3px 0 var(--kd-depth),0 8px 16px var(--kd-shadow)}
+#profilePanel #portraitDetails,#profilePanel .portrait-options,#matchPanel #matchHistory,#regionPanel #regionPreferences,#discoveryPanel #discoveryPreferences{border-top:1px solid var(--kd-line);margin-top:16px;padding-top:4px}
+#profilePanel .portrait-invite,#profilePanel .profile-save-prompt,#profilePanel .instagram-help,#matchPanel #matchLinkArea,#matchPanel #matchIncoming,#regionPanel form,#discoveryPanel form,#discoveryPanel .discovery-card{background:var(--kd-soft);color:var(--kd-ink);border:1px solid var(--kd-line);border-radius:12px;padding:14px;min-width:0}
+#profilePanel .peer-journey,#profilePanel .peer-mini{border-color:var(--kd-line)}
+#profilePanel .match-primary,#matchPanel .match-primary,#regionPanel .match-primary,#discoveryPanel .match-primary,.kd-group button{border:1px solid var(--kd-action);border-radius:9px;background:var(--kd-action);color:var(--kd-action-ink);min-height:48px;padding:10px 14px;font-weight:700;white-space:normal;overflow-wrap:anywhere}
+#profilePanel .match-secondary,#matchPanel .match-secondary,#regionPanel .match-secondary,#discoveryPanel .match-secondary,.kd-group button.secondary{background:transparent;color:var(--kd-ink);border:1px solid var(--kd-edge);border-radius:9px;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+#profilePanel button:disabled,#matchPanel button:disabled,#regionPanel button:disabled,#discoveryPanel button:disabled,.kd-group button:disabled{opacity:.55}
+#profilePanel select,#matchPanel input:not([type=checkbox]),#regionPanel select,#discoveryPanel select,.kd-group input:not([type=checkbox]){min-height:44px;width:100%;max-width:100%;background:var(--kd-paper);color:var(--kd-ink);border:1px solid var(--kd-edge);border-radius:9px}
+#profilePanel .profile-note,#matchPanel .match-note,#regionPanel .region-note,#discoveryPanel .region-note,.kd-group .muted,.kd-group small{color:var(--kd-muted);font-size:13px;line-height:1.45}
+#profilePanel .portrait-instagram-actions{gap:8px}#profilePanel .portrait-instagram-actions button{min-width:0;width:100%;min-height:56px}
+#profilePanel .portrait-top-actions{grid-template-columns:repeat(2,minmax(0,1fr))}#profilePanel .portrait-top-actions button{min-width:0}
+#matchPanel .match-actions,#matchPanel .match-result-actions,.kd-group .actions{gap:8px}
+.kd-group{background:var(--kd-page);color:var(--kd-ink);color-scheme:light}
+:root[data-theme="dark"] .kd-group{color-scheme:dark}
+.kd-group main{max-width:720px;padding:16px 16px 48px}
+.kd-group header{margin-bottom:16px}.kd-group .brand{font-family:var(--kd-heading);font-weight:800;font-size:30px;color:var(--kd-ink)}
+.kd-group .hero{background:transparent;color:var(--kd-ink);border-radius:0;padding:2px 2px 12px;margin:0 0 12px;border-bottom:1px solid var(--kd-line)}
+.kd-group h1{font-size:clamp(30px,7vw,45px);margin:0 0 8px}.kd-group .hero p{font-size:15px;margin:0;color:var(--kd-muted)}
+.kd-group #quiz{box-shadow:0 3px 0 var(--kd-depth),0 8px 0 -3px var(--kd-line),0 13px 19px -7px var(--kd-shadow)}
+.kd-group #progressText{font:700 11px/1.4 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--kd-muted);font-variant-numeric:tabular-nums}
+.kd-group progress{height:7px;accent-color:#7954A8;margin:4px 0 12px}
+.kd-group #question{margin:7px 0 10px}.kd-group #story{font-size:15px;line-height:1.48}
+.kd-group .choices{gap:8px}.kd-group .choices button{background:var(--kd-soft);color:var(--kd-ink);border:1px solid var(--kd-edge);min-height:60px;border-radius:10px;text-align:left;font-size:15px;line-height:1.4}
+.kd-group .choices button:nth-child(1){background:var(--kd-a);border-color:var(--kd-a-line)}
+.kd-group .choices button:nth-child(2){background:var(--kd-b);border-color:var(--kd-b-line)}
+.kd-group .choices button[aria-pressed=true]{background:var(--kd-action);color:var(--kd-action-ink);border-color:var(--kd-action)}
+.kd-group .score{background:var(--kd-action);color:var(--kd-action-ink);border-radius:12px;font-family:var(--kd-heading);font-variant-numeric:tabular-nums}
+.kd-group .matrix{border-color:var(--kd-line)}.kd-group thead th:first-child,.kd-group tbody th{background:var(--kd-paper);color:var(--kd-ink);box-shadow:2px 0 0 var(--kd-line)}
+.kd-group td.diag{color:var(--kd-muted)}.kd-group .personal-row{border-color:var(--kd-line)}
+.kd-group .group-card-area img{border-radius:10px;border:1px solid var(--kd-line)}
+.kd-group .notice{border-color:var(--kd-edge)}
+.kd-group .kd-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;border-top:1px solid var(--kd-line);border-bottom:1px solid var(--kd-line);padding:4px 0;margin:0 0 16px}
+.kd-group .kd-nav a{display:flex;align-items:center;justify-content:center;min-height:44px;text-decoration:none;color:var(--kd-muted);font-size:12px;font-weight:700;border-radius:8px}
+.kd-group .kd-nav a[aria-current=page]{background:var(--kd-soft);color:var(--kd-ink)}
+@media(max-width:700px){#profilePanel,#matchPanel,#regionPanel,#discoveryPanel,.kd-group main>section{padding:15px;margin:8px 0 20px} .kd-group main{padding-inline:12px}#profilePanel .portrait-instagram-actions button{font-size:13px}#profilePanel .portrait-top-actions button{font-size:13px} .kd-group #quiz .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.kd-group #quiz .actions button{min-width:0;width:100%}.kd-group #quiz #next{grid-column:1/-1}.kd-group .group-card-area .actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
