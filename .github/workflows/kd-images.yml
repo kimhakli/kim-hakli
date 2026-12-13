@@ -1,11 +1,8 @@
 name: Generate Kafadengi images
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/kd-images.yml']
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: kd-image-generation
   cancel-in-progress: false
@@ -60,3 +57,12 @@ jobs:
           name: kd-generated-webp
           path: generated/*.webp
           if-no-files-found: error
+      - name: Publish validated images
+        run: |
+          cp generated/office.webp generated/cafe.webp generated/flight.webp assets/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/office.webp assets/cafe.webp assets/flight.webp
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish validated Kafadengi photographs"
+          git push origin HEAD:main
