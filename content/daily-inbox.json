@@ -1,64 +1,64 @@
 {
-  "date": "2026-12-12",
+  "date": "2026-12-13",
   "questions": [
     {
       "region": "turkiye",
-      "cat": "aile",
-      "tag": "Okul projesi",
-      "title": "Çocuğun yarışmaya katılacak. Projesini ne kadar düzeltirsin?",
-      "story": "MEB'in sürdürülebilirlik yarışması duyurusundan esinlenen örnek olay: Çocuğun atıklardan bir tasarım yapmış. Fikri güzel ama uygulaması dağınık. Sen daha düzgün hale getirebileceğini biliyorsun.",
-      "a": "Fikir veririm ama çalışmanın son hali ona ait kalmalı; yarışma çocuğun emeğini ölçüyor.",
-      "b": "Fikir zaten onun. Birlikte düzeltmek de öğrenmenin parçası, yardım etmekten çekinmem.",
-      "sourceLabel": "MEB · 11 Aralık 2026",
-      "sourceUrl": "https://dhgm.meb.gov.tr/www/quotsas2027quot-ile-farkli-ulkelerden-ogrenciler-ortak-bir-cevre-duyarliliginda-bulusacak/icerik/1350/tr",
+      "cat": "sosyal medya",
+      "tag": "Fenomen tavsiyesi",
+      "title": "Kullanmadığın ürünü takipçilerine önerir misin?",
+      "story": "AA'nın sosyal medya akımları ve tüketim dosyasından esinlenen örnek olay: Küçük bir içerik hesabın var. Bir marka sana ücretsiz bir ürün gönderip tanıtım istiyor. Ürünü henüz denemedin ama reklam olduğunu açıkça belirtebilirsin.",
+      "a": "Önce ürünü denemeliyim; takipçilerim tavsiyeme güveniyor.",
+      "b": "Denemediğimi ve reklam olduğunu açıkça söylersem ürünü tanıtabilirim; karar takipçilerin.",
+      "sourceLabel": "Anadolu Ajansı · 12 Aralık 2026",
+      "sourceUrl": "https://www.aa.com.tr/tr/gundem/algoritmalarin-yonlendirdigi-yapay-ihtiyaclar-tuketim-cikmazina-surukluyor/4156522",
       "traits": [
-        "fairness",
-        "empathy"
+        "trust",
+        "autonomy"
       ],
       "sourceType": "Gündem kaynağı · Örnek olay"
     },
     {
       "region": "turkiye",
-      "cat": "ilişki",
-      "tag": "Konum paylaşımı",
-      "title": "Eşin sürekli konum paylaşımı açmanızı istiyor.",
-      "story": "Akıllı cihazların mahremiyet risklerine ilişkin AA dosyasından esinlenen örnek olay: Eşin birbirinizin konumunu her an görebilmenizin eve dönüşleri planlamayı kolaylaştıracağını düşünüyor. Sen ise günlük hareketlerinin sürekli görünmesini istemiyorsun.",
-      "a": "İhtiyaç olduğunda haber veririm; sürekli konum paylaşmak zorunda değilim.",
-      "b": "İkimiz de kabul edersek karşılıklı konum paylaşımı pratik bir güvence olabilir.",
-      "sourceLabel": "Anadolu Ajansı · 11 Aralık 2026",
-      "sourceUrl": "https://h.aa.com.tr/tr/bilim-teknoloji/cihazlar-akillanirken-insan-hafizasindaki-sekmelere-ulasilamiyor/4155425",
-      "traits": [
-        "boundaries",
-        "trust"
-      ],
-      "sourceType": "Gündem kaynağı · Örnek olay"
-    },
-    {
-      "region": "turkiye",
-      "cat": "günlük hayat",
-      "tag": "Kar tatili",
-      "title": "Kar tatilinde evden ödev yapamayan öğrenciler için teslim tarihi uzatılsın mı?",
-      "story": "Ankara'da eğitime kar nedeniyle ara verilmesi haberinden esinlenen örnek olay: Öğretmen ertesi güne bir ödev vermiş. Bazı öğrenciler evde bilgisayara erişemiyor, bazıları ise tatil gününde ödevi tamamlamış.",
-      "a": "Teslim tarihini herkes için uzatalım; evdeki imkânlar aynı değil.",
-      "b": "Yetiştirenlerin emeğini de gözetelim; yalnızca erişim sorunu yaşayanlara ek süre verelim.",
-      "sourceLabel": "DHA · 10 Aralık 2026",
-      "sourceUrl": "https://www.dha.com.tr/yerel-haberler/ankara/ankarada-egitime-kar-tatili-2998481",
+      "cat": "arkadaşlık",
+      "tag": "Kayak tatili",
+      "title": "Arkadaşın ilk kez kayak yapıyor. Bütün günü onunla mı geçirirsin?",
+      "story": "Erciyes'te kayak sezonunun açılmasından esinlenen örnek olay: İki arkadaş kayak merkezine gittiniz. Sen deneyimlisin, arkadaşın yeni başlıyor. Başlangıç alanında yanında kalmanı istiyor; eğitmenle ders alma imkânı da var.",
+      "a": "Birlikte geldik; bugün onun öğrenmesine eşlik ederim.",
+      "b": "Ders almasını öneririm, ben de kendi seviyeme uygun pistte kayarım; molalarda buluşuruz.",
+      "sourceLabel": "Kayseri Büyükşehir Belediyesi · 8 Aralık 2026",
+      "sourceUrl": "https://kayseri.bel.tr/haberler/erciyeste-2026-2027-kayak-sezonu-basliyor333543335433356",
       "traits": [
         "empathy",
-        "fairness"
+        "autonomy"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
+    },
+    {
+      "region": "turkiye",
+      "cat": "aile",
+      "tag": "Doğum hazırlığı",
+      "title": "Bebek bakımını öğrenmek için eşinin de kursa gelmesini ister misin?",
+      "story": "Gebe okullarına ilişkin Sağlık Bakanı açıklamasından esinlenen örnek olay: İlk bebeğinizi bekliyorsunuz. Biriniz birlikte bakım eğitimine katılmak istiyor. Diğeriniz aynı saatlerde çalışıyor ve evde eğitim materyallerinden öğrenmeyi öneriyor.",
+      "a": "Bakım ortak sorumluluğumuz; mümkünse işimizi ayarlayıp birlikte katılmalıyız.",
+      "b": "Aynı bilgiyi farklı yollarla öğrenebiliriz; ikimizin aynı saatte kursa gitmesi şart değil.",
+      "sourceLabel": "DHA · 12 Aralık 2026",
+      "sourceUrl": "https://www.dha.com.tr/gundem/bakan-memisoglu-3-yilda-3-milyondan-fazla-anne-adayina-egitim-verdik-2999689",
+      "traits": [
+        "fairness",
+        "nuance"
       ],
       "sourceType": "Gündem kaynağı · Örnek olay"
     },
     {
       "region": "dunya",
-      "cat": "günlük hayat",
-      "tag": "Market indirimi",
-      "title": "İndirimdeki son beş kutuyu almak ister misin?",
-      "story": "İngiltere'de yıl sonu market indirimlerine ilişkin NielsenIQ verilerinden esinlenen örnek olay: Uzun süre saklanabilen ve düzenli tükettiğin bir ürün yarı fiyatına düşmüş. Rafta beş kutu kalmış; mağaza kişi başına sınır koymamış.",
-      "a": "İhtiyacım kadar alıp birkaç kutuyu başkalarına bırakırım; onlar da indirimden yararlansın.",
-      "b": "Beşini de kullanacağım ve mağaza sınır koymamış. Bütçemi korumak da benim sorumluluğum.",
-      "sourceLabel": "NielsenIQ · 8 Aralık 2026",
-      "sourceUrl": "https://nielseniq.com/global/en/news-center/2026/christmas-favourites-saved-a-muted-november-as-black-friday-stole-attention/",
+      "cat": "aile",
+      "tag": "Yıl sonu sofrası",
+      "title": "Aile sofrasının menüsü bir kişinin değişen beslenme tercihine göre yenilensin mi?",
+      "story": "İngiltere'de yıl sonu yiyecek alışverişindeki değişim haberinden esinlenen örnek olay: Aile yemeğinde bir yakınınız artık daha hafif yemekler tercih ediyor. Geleneksel menünün tamamen değişmesini istiyor; diğerleri alıştıkları yemekleri bekliyor.",
+      "a": "Bu yıl menüyü birlikte değiştirip herkesin yiyebileceği yemekler hazırlayalım.",
+      "b": "Geleneksel yemekleri koruyup onun için de uygun seçenekler ekleyelim; herkes kendi tercihini yapabilsin.",
+      "sourceLabel": "The Guardian · 12 Aralık 2026",
+      "sourceUrl": "https://www.theguardian.com/business/2026/dec/12/weight-loss-drugs-glp-1-uk-festive-food-drinks-sales",
       "traits": [
         "harmony",
         "autonomy"
@@ -67,17 +67,17 @@
     },
     {
       "region": "dunya",
-      "cat": "arkadaşlık",
-      "tag": "Tatil yolculuğu",
-      "title": "Arabayı sen kullanacaksın. Hareket saatine tek başına karar verebilir misin?",
-      "story": "ABD'deki yıl sonu trafik yoğunluğu tahmininden esinlenen örnek olay: Üç arkadaş aynı arabayla tatile gidecek. Şoför trafiğe kalmamak için erken çıkmak istiyor. Diğerleri işleri nedeniyle öğleden sonra çıkmayı öneriyor; araç kullanabilecek başka kimse yok.",
-      "a": "Aracı ben kullanacağım; daha rahat ve güvenli sürebileceğim saati belirleme hakkım olmalı.",
-      "b": "Yolculuk hepimizin. Birlikte uygun bir saat bulmalı, sürücünün dinlenme ihtiyacına göre mola planlamalıyız.",
-      "sourceLabel": "AAA · 9 Aralık 2026",
-      "sourceUrl": "https://newsroom.aaa.com/2026/12/aaa-year-end-holiday-travel-forecast-2/",
+      "cat": "para",
+      "tag": "Hediye teslimatı",
+      "title": "Hediyeyi geç hazırladın. Hızlı kargoya fazladan para verir misin?",
+      "story": "ABD posta servisinin yıl sonu gönderi takviminden esinlenen örnek olay: Uzakta yaşayan bir yakınına belirli bir gün için hediye göndereceğini söyledin. Normal gönderi geç kalabilir. Hızlı gönderi ise hediye bütçenin önemli bir kısmını aşacak.",
+      "a": "Verdiğim sözü tutmak için ek ücreti karşılarım.",
+      "b": "Gecikmeyi açıkça anlatıp normal gönderiyi seçerim; bütçemi aşmak zorunda değilim.",
+      "sourceLabel": "USPS · 8 Aralık 2026",
+      "sourceUrl": "https://about.usps.com/newsroom/national-releases/2026/1208-usps-is-ready-for-the-busiest-week-of-2026.pdf#page=1",
       "traits": [
-        "autonomy",
-        "harmony"
+        "trust",
+        "boundaries"
       ],
       "sourceType": "Gündem kaynağı · Örnek olay"
     }
