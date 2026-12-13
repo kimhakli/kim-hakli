@@ -1246,7 +1246,7 @@ let enabled=period==='quick'||(period==='invite'&&touchMode.matches), seenPeriod
 feed.addEventListener('click',e=>{const button=e.target.closest('.vote');if(e.isTrusted&&e.detail!==0&&button&&suppressedClick&&performance.now()<suppressedClick.until){e.preventDefault();e.stopImmediatePropagation();}},true);
 let resultPreview=null,resultPreviewTimer=null;
 function clearResultPreview(){clearTimeout(resultPreviewTimer);resultPreviewTimer=null;if(resultPreview){resultPreview.remove();resultPreview=null;}resultSlot.hidden=true;}
-function showResultPreview(preview,duration=5000){clearResultPreview();resultSlot.appendChild(preview);resultSlot.hidden=false;resultPreview=preview;const expire=()=>{if(resultPreview!==preview)return;if(heldTouchId!==null||gesture){resultPreviewTimer=setTimeout(expire,100);return;}clearResultPreview();};resultPreviewTimer=setTimeout(expire,duration);}
+function showResultPreview(preview,duration=5000){clearResultPreview();resultSlot.appendChild(preview);resultSlot.hidden=false;resultPreview=preview;const expire=()=>{if(resultPreview!==preview)return;if(heldTouchId!==null||gesture||swipeAccepted){resultPreviewTimer=setTimeout(expire,100);return;}clearResultPreview();};resultPreviewTimer=setTimeout(expire,duration);}
 function cancelAdvance(){clearTimeout(advanceTimer);advanceTimer=null;generation++;}
 const cards=()=>Array.from(feed.querySelectorAll('article.case'));
 function sync(){
@@ -1260,7 +1260,7 @@ function sync(){
  if(index<0){index=list.findIndex(c=>!c.querySelector('.results.visible'));if(index<0)index=0;}
  selected=list[index]?.id||null;
  list.forEach(c=>c.classList.toggle('quick-current',c.id===selected));
- const held=list[index];if(held&&swipeAccepted?.id===selected&&!held.classList.contains('quick-exiting'))applyCommittedPose(held,swipeAccepted);
+ const held=list[index];if(held){held.dataset.deckLabel='KAFADENGİ / İKİLEM '+(index+1)+' / '+list.length;if(swipeAccepted?.id===selected&&!held.classList.contains('quick-exiting')){if(swipeAccepted.exiting)startCommittedExit(held,swipeAccepted,true);else applyCommittedPose(held,swipeAccepted);}}
  prev.disabled=index<=0;next.disabled=!list.length||index>=list.length-1;
  if(period==='quick'){const n=list.filter(c=>c.querySelector('.results.visible')).length;const end=me('quickRoundEnd');end.hidden=!!list.length&&index!==list.length-1&&n<list.length;}
  status.textContent=list.length?(period==='quick'?'Bu turda ':'Bu sayfada ')+(index+1)+' / '+list.length:'Cevaplanmamış ikilem kalmadı.';
@@ -1291,11 +1291,13 @@ feed.addEventListener('quick-vote-saved',e=>{
  const heading=document.createElement('strong');heading.textContent=firstUnlocked?FIRST_PORTRAIT_MIN+' / '+FIRST_PORTRAIT_MIN+' · İlk kartın hazır!':summary.available?'Son cevapladığın ikilem':'Cevabın kaydedildi';preview.appendChild(heading);
  if(summary.available){const rows=document.createElement('div');rows.className='quick-result-grid';summary.rows.forEach(row=>{const line=document.createElement('span');line.className='quick-result-cell'+(row.selected?' is-your-choice':'');const label=document.createElement('span');label.textContent=row.label+(row.selected?' · Sen':'');const value=document.createElement('b');value.textContent=row.percent+'%';line.append(label,value);rows.appendChild(line);});preview.appendChild(rows);}
  const note=document.createElement('span');note.className='quick-result-note';note.textContent=summary.note;preview.appendChild(note);
- showResultPreview(preview,5000);
+ const isSwipe=swipeAccepted?.id===id;
+ if(!isSwipe)showResultPreview(preview,5000);
  const finishAdvance=()=>{
   advanceTimer=null;
   if(!enabled||currentScreen!=='feedPanel'||generation!==token||selected!==id||!document.getElementById(id)?.querySelector('.results.visible')){cancelAdvance();return;}
   if(heldTouchId!==null||gesture){advanceTimer=setTimeout(finishAdvance,100);return;}
+  if(isSwipe)showResultPreview(preview,5000);
   if(firstUnlocked){clearCommittedSwipe();openScreen('profilePanel');return;}
   const list=cards(),i=list.findIndex(c=>c.id===id);
   if(i>=0&&i<list.length-1){advanceSavedCard(id);return;}
@@ -1303,12 +1305,11 @@ feed.addEventListener('quick-vote-saved',e=>{
   if(pageNext&&!pageNext.disabled){cancelAdvance();clearCommittedSwipe();selected=null;pageNext.click();sync();const target=cards().find(c=>c.id===selected);if(target)scrollQuickCard(target);}
   else{cancelAdvance();clearCommittedSwipe();const unfinished=list.filter(c=>!c.querySelector('.results.visible')).length;status.textContent=period==='invite'?(unfinished?'Bu sayfada '+unfinished+' ortak ikilem kaldı. Önceki sorulara dönebilirsin.':'Ortak ikilemlerin sonuna geldin. İlerleme durumunu aşağıda kontrol et.'):period==='quick'?(unfinished?'Turun sonuna geldin. Cevaplamadığın '+unfinished+' ikilem var.':'Tur tamamlandı. Pusulana bakabilir veya devam edebilirsin.'):'Bu bölümün sonuna geldin. İstersen önceki ikilemlere dönebilirsin.';if(period==='invite')document.getElementById('matchFeedAction')?.scrollIntoView({block:'center',behavior:'auto'});if(period==='quick'){me('quickRoundEnd').hidden=false;me('quickRoundEnd').scrollIntoView({block:'center',behavior:'auto'});}}
  };
- const isSwipe=swipeAccepted?.id===id;
  if(isSwipe)startCommittedExit(card,swipeAccepted);
  advanceTimer=setTimeout(finishAdvance,firstUnlocked?1800:isSwipe?300:period==='quick'?720:1000);
 });
 feed.addEventListener('pointerdown',e=>{if(!e.isTrusted)return;if(e.pointerType==='mouse'||e.pointerType==='pen'){if(suppressedClick&&performance.now()<suppressedClick.until&&e.pointerType==='mouse')return;if(e.target.closest('.quick-committed,.quick-exiting'))return;suppressedClick=null;stopReleaseMotion();if(e.target.closest('.case.quick-current'))cancelAdvance();}},true);
-bar.addEventListener('pointerdown',()=>cancelAdvance(),true);
+bar.addEventListener('pointerdown',()=>{if(!swipeAccepted)cancelAdvance();},true);
 function swipeChoice(dx,dy,width=window.innerWidth,velocity=0){
  const distance=Math.abs(dx),horizontal=distance>Math.abs(dy)*1.35;
  const far=distance>=Math.min(100,width*.25),flick=distance>=Math.min(46,width*.13)&&Math.abs(velocity)>=.65&&Math.sign(velocity)===Math.sign(dx);
@@ -1364,8 +1365,8 @@ function swipeTransform(dx,dy,width){const x=Math.max(-width,Math.min(width,dx))
 function playSwipeMotion(card,frames,options){stopReleaseMotion();if(!card?.isConnected||window.matchMedia('(prefers-reduced-motion: reduce)').matches||typeof card.animate!=='function')return;try{const motion=card.animate(frames,options);releaseMotion=motion;motion.finished.then(()=>{if(releaseMotion===motion)releaseMotion=null;}).catch(()=>{});}catch(e){releaseMotion=null;}}
 function returnSwipe(card,dx,dy,width){const start=swipeTransform(dx,dy,width),middle=swipeTransform(-(Math.sign(dx)||1)*Math.min(9,Math.abs(dx)*.13),0,width);playSwipeMotion(card,[{transform:start.transform,offset:0},{transform:middle.transform,offset:.7},{transform:'translate3d(0,0,0) rotate(0deg)',offset:1}],{duration:280,easing:'cubic-bezier(.18,.7,.25,1)'});}
 function applyCommittedPose(card,pose){if(!card||!pose)return;const {x,y,angle}=swipeTransform(pose.dx,pose.dy,pose.width);card.classList.add('quick-committed');card.classList.toggle('quick-left',pose.direction<0);card.classList.toggle('quick-right',pose.direction>0);card.style.setProperty('--quick-x',x+'px');card.style.setProperty('--quick-y',y+'px');card.style.setProperty('--quick-angle',angle+'deg');card.style.setProperty('--quick-strength','1');}
-function clearCommittedSwipe(){const pose=swipeAccepted;swipeAccepted=null;if(!pose)return;const card=document.getElementById(pose.id);if(card){card.classList.remove('quick-committed','quick-exiting');clearDrag(card);}}
-function startCommittedExit(card,pose){if(!card||!pose)return;applyCommittedPose(card,pose);if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){card.classList.add('quick-exiting');return;}card.getBoundingClientRect();card.classList.add('quick-exiting');card.style.setProperty('--quick-x',pose.direction*Math.max(pose.width*1.35,Math.abs(pose.dx)+80)+'px');card.style.setProperty('--quick-angle',pose.direction*18+'deg');}
+function clearCommittedSwipe(){const pose=swipeAccepted;swipeAccepted=null;if(!pose)return;const card=document.getElementById(pose.id);if(card){card.classList.remove('quick-committed','quick-exiting','quick-exit-restored');clearDrag(card);}}
+function startCommittedExit(card,pose,restored=false){if(!card||!pose)return;pose.exiting=true;applyCommittedPose(card,pose);if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){card.classList.add('quick-exiting');return;}if(!restored)card.getBoundingClientRect();card.classList.add('quick-exiting');if(restored)card.classList.add('quick-exit-restored');card.style.setProperty('--quick-x',pose.direction*Math.max(pose.width*1.35,Math.abs(pose.dx)+80)+'px');card.style.setProperty('--quick-angle',pose.direction*18+'deg');}
 function advanceSavedCard(id){const direction=swipeAccepted?.id===id?swipeAccepted.direction:0;move(1);const target=currentCard(selected);if(!target||!direction)return;playSwipeMotion(target,[{transform:'translate3d(0,12px,0) scale(.97)',opacity:.65},{transform:'translate3d(0,0,0) scale(1)',opacity:1}],{duration:200,easing:'cubic-bezier(.16,1,.3,1)'});}
 })();
 </script>
@@ -1685,7 +1686,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #feedPanel.question-first #feed.quick-feed{background:transparent;border-radius:0;padding:5px 12px 20px;isolation:isolate}
 #feedPanel.question-first #feed .case{background:var(--deck-card);border:1px solid var(--deck-edge);border-radius:17px;box-shadow:0 3px 0 var(--deck-depth),0 8px 15px var(--deck-shadow);padding:16px 17px 17px;margin-bottom:12px}
 #feedPanel.question-first #feed.quick-feed>.case.quick-current{box-shadow:0 3px 0 var(--deck-depth),0 5px 0 -1px var(--deck-back-edge),0 9px 0 -3px var(--deck-back),0 10px 0 -3px var(--deck-back-edge),0 15px 19px -7px var(--deck-shadow)}
-#feedPanel.question-first #feed.quick-feed>.case.quick-current::before{content:'KAFADENGİ / İKİLEM';display:block;width:auto;height:auto;border-radius:0;background:none;margin:0 0 10px;padding:0 0 7px;border-bottom:1px solid var(--deck-rule);font:750 9px/1.2 system-ui,sans-serif;letter-spacing:.13em;color:var(--ui-muted);pointer-events:none}
+#feedPanel.question-first #feed.quick-feed>.case.quick-current::before{content:attr(data-deck-label);display:block;width:auto;height:auto;border-radius:0;background:none;margin:0 0 10px;padding:0 0 7px;border-bottom:1px solid var(--deck-rule);font:750 9px/1.2 system-ui,sans-serif;letter-spacing:.13em;color:var(--ui-muted);pointer-events:none}
 #feedPanel.question-first #feed .case .story-title{letter-spacing:-.037em}
 #feedPanel.question-first #feed.quick-feed>.case.quick-current.quick-dragging{box-shadow:0 3px 0 var(--deck-depth),0 12px 22px -5px var(--deck-shadow)}
 @media(max-width:700px){#feedPanel.question-first #feed.quick-feed{padding:4px 8px 17px}#feedPanel.question-first #feed .case{padding:12px 13px 14px;border-radius:16px}#feedPanel.question-first #feed.quick-feed>.case.quick-current::before{margin-bottom:8px}}
@@ -1696,4 +1697,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #feedPanel.question-first #feed.quick-feed>.case.quick-current.quick-exiting{transition:transform 240ms cubic-bezier(.33,.06,.6,.98),opacity 200ms ease-in;opacity:0}
 @media(prefers-reduced-motion:reduce){#feedPanel.question-first #feed.quick-feed>.case.quick-current.quick-committed{transform:none!important}#feedPanel.question-first #feed.quick-feed>.case.quick-current.quick-exiting{transition:none!important;opacity:1}}
 </style>
+<style>#feedPanel.question-first #feed.quick-feed>.case.quick-current.quick-exit-restored{transition:none!important}</style>
 </body></html>
