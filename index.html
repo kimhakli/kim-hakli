@@ -754,6 +754,7 @@ async function recordUsage(kind){
 function initPrivacyRights(){
  const by=id=>document.getElementById(id),box=by('privacyRights'),status=by('privacyStatus'),list=by('privacyList'),submit=by('privacySubmit'),refresh=by('privacyRefresh');
  if(!box)return;
+ const selector=by('privacyKind');
  const names={access:'Veri bilgisi',erase_history:'Geçmiş silme',erase_analytics:'Analitik kayıtlarını silme',delete_account:'Hesap silme'};
  const states={pending:'Bekliyor',in_review:'İnceleniyor',completed:'Tamamlandı',declined:'Sonuçlandırıldı (reddedildi)'};
  let generation=0;
@@ -766,16 +767,21 @@ function initPrivacyRights(){
   }catch(e){if(token===generation)status.textContent='Başvurular alınamadı. Tekrar dene.';}
  }
  refresh.onclick=()=>{if(!submit.disabled)void load();};
- submit.onclick=async()=>{const kind=by('privacyKind').value;if(!Object.hasOwn(names,kind)||submit.disabled)return;
-  if(!confirm(names[kind]+' başvurusu gönderilsin mi? Bu işlem otomatik silme yapmaz.'))return;
+ submit.onclick=async()=>{const kind=selector.value;if(!Object.hasOwn(names,kind)||submit.disabled)return;
+  const promptText=kind==='delete_account'
+   ? 'Hesabının ve kişisel verilerinin silinmesi için başvuru gönderilsin mi? Hesabın hemen silinmez. Başvurunun durumunu buradan takip edebilirsin.'
+   : names[kind]+' başvurusu gönderilsin mi? Bu işlem otomatik silme yapmaz.';
+  if(!confirm(promptText))return;
+  selector.disabled=true;
   submit.disabled=true;refresh.disabled=true;const token=++generation;status.textContent='Başvuru gönderiliyor…';
   try{const {data:s}=await db.auth.getSession();if(token!==generation)return;if(!s.session){status.textContent='Mevcut hesabına giriş yap.';return;}
    const {error}=await db.from('privacy_requests').insert({request_kind:kind});if(token!==generation)return;
    if(error){if(error.code==='23505'){status.textContent='Bu türde açık bir başvurun zaten var.';return;}throw error;}
+   selector.value='access';
    await load();
-  }catch(e){if(token===generation)status.textContent='Başvuru gönderilemedi. Tekrar dene.';}finally{submit.disabled=false;refresh.disabled=false;}
+  }catch(e){if(token===generation)status.textContent='Başvuru gönderilemedi. Tekrar dene.';}finally{selector.disabled=false;submit.disabled=false;refresh.disabled=false;}
  };
- db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'||event==='SIGNED_IN'){generation++;list.replaceChildren();status.textContent='Oturum güncellendi. Başvurularını tekrar kontrol et.';}});
+ db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'||event==='SIGNED_IN'){generation++;selector.value='access';list.replaceChildren();status.textContent='Oturum güncellendi. Başvurularını tekrar kontrol et.';}});
 }
 function initUsage(){
  const checkbox=document.getElementById('usageConsent');if(!checkbox)return;

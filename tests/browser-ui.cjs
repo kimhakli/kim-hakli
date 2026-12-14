@@ -286,6 +286,38 @@ async function exercise(engine, width) {
     await verify('private portrait options');
     await page.locator('.portrait-options summary').click();
     console.log('PASS 34/35 collection boundary and both private export formats');
+    // Keep the actual PNG and the page's share handlers, isolate the OS handoff.
+    const handoffs = await page.evaluate(async () => {
+      const calls = [], original = downloadPortraitCard;
+      const previous = ['share','canShare'].map(k => Object.getOwnPropertyDescriptor(navigator,k));
+      let mode = 'ok';
+      try {
+        Object.defineProperty(navigator,'canShare',{configurable:true,value:() => mode !== 'unsupported'});
+        Object.defineProperty(navigator,'share',{configurable:true,value:async payload => {
+          const file = payload.files[0];
+          calls.push([mode,Object.keys(payload).join(','),file.type,file.size > 1000,
+            file === portraitExports.get(mode === 'ok' ? 'story' : 'post').file]);
+          if (mode === 'cancel') throw new DOMException('Cancelled','AbortError');
+        }});
+        downloadPortraitCard = e => calls.push(['download', e === portraitExports.get('post')]);
+        await shareInstagramFormat('story');
+        mode = 'cancel';
+        await shareInstagramFormat('post');
+        mode = 'unsupported';
+        await shareInstagramFormat('post');
+        return calls;
+      } finally {
+        downloadPortraitCard = original;
+        ['share','canShare'].forEach((k,i) => {
+          if (previous[i]) Object.defineProperty(navigator,k,previous[i]);
+          else delete navigator[k];
+        });
+      }
+    });
+    assert.deepEqual(handoffs, [
+      ['ok','files','image/png',true,true], ['cancel','files','image/png',true,true], ['download',true],
+    ]);
+    console.log('PASS private PNG handoff, cancellation without download and unsupported fallback');
     // Privacy and opt-in measurement use only the isolated fixture.
     const usage = page.locator('#usageConsent');
     await usage.locator('xpath=ancestor::details').locator('summary').click();
@@ -332,6 +364,36 @@ async function exercise(engine, width) {
     await status.getByText('Başvuru gönderilemedi. Tekrar dene.').waitFor();
     assert.equal(await page.evaluate(()=>testPrivacyRows.length),1);
     await verify('privacy rights and usage controls');
+    const kind = page.locator('#privacyKind');
+    await kind.selectOption('delete_account');
+    let warning;
+    page.once('dialog', d => { warning = d.message(); return d.dismiss(); });
+    await submit.click();
+    assert.match(warning, /Hesabın hemen silinmez/);
+    assert.equal(await page.evaluate(() => testPrivacyRows.length), 1);
+    page.once('dialog', d => d.accept());
+    await submit.click();
+    await status.getByText('Başvuru gönderilemedi. Tekrar dene.').waitFor();
+    assert.equal(await kind.inputValue(), 'delete_account');
+    await page.evaluate(() => {
+      window.testPrivacyFailure = false;
+      window.testPrivacyGate = new Promise(r => window.releasePrivacy = r);
+    });
+    page.once('dialog', d => d.accept());
+    await submit.click();
+    assert.ok(await kind.isDisabled());
+    await page.evaluate(() => window.releasePrivacy());
+    await page.locator('#privacyList li').filter({hasText:'Hesap silme · Bekliyor'}).waitFor();
+    assert.equal(await kind.inputValue(), 'access');
+    await kind.selectOption('delete_account');
+    page.once('dialog', d => d.accept());
+    await submit.click();
+    await status.getByText('Bu türde açık bir başvurun zaten var.').waitFor();
+    assert.equal(await page.evaluate(() => testPrivacyRows.length), 2);
+    await page.evaluate(() => window.testSignOut());
+    assert.equal(await kind.inputValue(), 'access');
+    assert.equal(await page.locator('#privacyList li').count(), 0);
+    console.log('PASS deletion request cancel, error, retry, lock, duplicate and session reset');
     console.log('PASS consent default, deduplication, cross-tab opt-out, privacy cancel, pending, duplicate and retry');
     for (const name of ['gizlilik', 'iletisim', 'grup']) {
       await page.goto(localOrigin + '/' + name + '.html');
