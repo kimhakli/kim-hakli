@@ -94,6 +94,48 @@ async function checkHeadlines(page) {
   assert.deepEqual(clipped, [], 'clipped headlines');
   console.log('PASS', total, 'card headlines');
 }
+// Exercise the account dialog with synthetic auth events. Never send email or store passwords.
+async function checkRecovery(page, verify) {
+  await page.goto(localOrigin + '/?utm_source=instagram#ikilem-59');
+  await page.waitForFunction(() => ownVotesReady);
+  await page.evaluate(() => window.releaseTotals());
+  const message = page.locator('#accountMessage');
+  await page.locator('#accountOpen').click();
+  await page.locator('#accountEmail').fill('pilot@example.invalid');
+  await page.locator('#accountForgot').click();
+  assert.deepEqual(await page.evaluate(() => window.testResetTargets), [localOrigin + '/']);
+  assert.match(await message.innerText(), /kayıtlı bir hesap varsa/);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.testRecovery());
+  await page.locator('#accountNewPassword').waitFor();
+  await verify('recovery dialog');
+  const save = page.locator('#accountSavePassword');
+  const first = page.locator('#accountNewPassword');
+  const repeat = page.locator('#accountRepeatPassword');
+  await first.fill('example-only-123');
+  await repeat.fill('example-only-456');
+  await save.click();
+  assert.match(await message.innerText(), /aynı değil/);
+  await repeat.fill('example-only-123');
+  await page.evaluate(() => { window.testExpired = true; });
+  await save.click();
+  assert.match(await message.innerText(), /Tekrar deneyebilirsin/);
+  assert.equal(await page.evaluate(() => window.testPasswordAttempts), 0);
+  await page.evaluate(() => { window.testExpired = false; });
+  await save.click();
+  assert.match(await message.innerText(), /güçlü/);
+  assert.equal(await save.isEnabled(), true);
+  await first.fill('different-example-only-789');
+  await repeat.fill('different-example-only-789');
+  await save.click();
+  await page.locator('#accountLogout').waitFor();
+  assert.match(await message.innerText(), /Şifren kaydedildi/);
+  assert.equal(await page.evaluate(() => window.testPasswordAttempts), 2);
+  assert.equal(await first.inputValue(), '');
+  assert.equal(await repeat.inputValue(), '');
+  await verify('verified member dialog');
+  console.log('PASS synthetic reset target, mismatch, expired session, rejection, retry and field clearing');
+}
 async function exercise(engine, width) {
   const browser = await engine.launch();
   try {
@@ -327,6 +369,7 @@ async function exercise(engine, width) {
     await page.locator('#portraitPreview').evaluate((img) => img.decode());
     assert.equal(await page.evaluate(() => testVotes.length), 5);
     console.log('PASS five taps, reload after two, Pusula reveal');
+    await checkRecovery(page, verify);
     assert.deepEqual(errors, []);
     console.log(
       'PASS',

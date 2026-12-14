@@ -5,6 +5,14 @@ function installFixture() {
       const user = { id: '00000000-0000-4000-8000-000000000001', is_anonymous: true },
         session = { user };
       const ok = (data) => Promise.resolve({ data, error: null });
+      const listeners = new Set();
+      window.testResetTargets = [];
+      window.testPasswordAttempts = 0;
+      window.testRecovery = () => {
+        session.user = { ...user, is_anonymous: false, email: 'pilot@example.invalid',
+          email_confirmed_at: '2026-01-01T00:00:00Z' };
+        for (const listener of listeners) listener('PASSWORD_RECOVERY', session);
+      };
       window.testVotes = window.savedTestVotes || [];
       window.testCalls = [];
       window.testPrivacyRows = [];
@@ -15,7 +23,20 @@ function installFixture() {
         auth: {
           getSession: () => ok({ session }),
           signInAnonymously: () => ok({ session }),
-          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+          onAuthStateChange(listener) {
+            listeners.add(listener);
+            return { data: { subscription: { unsubscribe: () => listeners.delete(listener) } } };
+          },
+          resetPasswordForEmail(email, options) {
+            window.testResetTargets.push(options.redirectTo);
+            return ok({});
+          },
+          getUser: () => ok({ user: window.testExpired ? null : session.user }),
+          async updateUser({ password }) {
+            if (!password) throw Error('Missing synthetic password');
+            if (++window.testPasswordAttempts === 1) return { error: { code: 'weak_password' } };
+            return ok({ user: session.user });
+          },
         },
         from(table) {
           const q = {
