@@ -183,6 +183,41 @@ async function exercise(engine, width) {
     await profile(page, 20);
     assert.ok((await page.locator('.peer-mini a').count()) > 0);
     await verify('collection');
+    // Exercise the final historical collection boundary with two supported traits.
+    for (const count of [34, 35]) {
+      await page.evaluate((n) => {
+        for (const id of Object.keys(votesLocal)) delete votesLocal[id];
+        const rows = cases.filter(c => c.publishedAt <= publicationDay()).slice(0,n);
+        if (rows.length !== n) throw Error('Not enough published cases');
+        rows.forEach((c,i) => votesLocal[c.id] = {choice: i % 2 ? 3 : 2, createdAt: new Date().toISOString()});
+        buildProfile();
+        openScreen('profilePanel');
+      }, count);
+      assert.equal(await page.evaluate(() => currentPortrait.total), count);
+      assert.equal(await page.locator('.peer-mini').count(), count === 34 ? 2 : 3);
+      await verify('collection ' + count);
+    }
+    // Verify that the actual export models follow the visible privacy controls,
+    // including the final state after a quick series of changes.
+    await page.locator('.portrait-options summary').click();
+    const peer = page.locator('#portraitIncludePeer'), values = page.locator('#portraitIncludeValues');
+    await peer.check();
+    await values.check();
+    await page.locator('#portraitStyle').selectOption('night');
+    await page.waitForFunction(() => ['story','post'].every(f => {
+      const e = portraitExports.get(f);
+      return e?.ready && e.model.peer && e.model.values.length > 0 && e.model.style === 'night';
+    }));
+    await peer.uncheck();
+    await values.uncheck();
+    await page.locator('#portraitStyle').selectOption('minimal');
+    await page.waitForFunction(() => ['story','post'].every(f => {
+      const e = portraitExports.get(f);
+      return e?.ready && !e.model.peer && e.model.values.length === 0 && e.model.style === 'minimal';
+    }));
+    await verify('private portrait options');
+    await page.locator('.portrait-options summary').click();
+    console.log('PASS 34/35 collection boundary and both private export formats');
     for (const name of ['gizlilik', 'iletisim', 'grup']) {
       await page.goto(localOrigin + '/' + name + '.html');
       if (name === 'grup') await page.locator('#start').waitFor({ state: 'visible' });
@@ -194,6 +229,15 @@ async function exercise(engine, width) {
     await page.locator('#begin').click();
     await page.locator('#choices button').first().click();
     await verify('group choices');
+    // Repeat secondary-page accessibility with a saved explicit light preference.
+    await page.goto(localOrigin);
+    await page.locator('#themePreference').selectOption('light');
+    theme = 'light';
+    for (const name of ['gizlilik', 'iletisim', 'grup']) {
+      await page.goto(localOrigin + '/' + name + '.html');
+      if (name === 'grup') await page.locator('#start').waitFor({ state: 'visible' });
+      await verify(name + ' light');
+    }
     await page.goto(localOrigin);
     await page.locator('#themePreference').selectOption('system');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
