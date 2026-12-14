@@ -14,9 +14,9 @@
 
 Herkesin bir fikri var. Peki kim senin kafadengin?
 
-Günlük ikilemleri cevapla. 4 cevapla karar tarzına dair ilk portreni gör, 10 cevapla arkadaşına uyum daveti gönder. Ücretsiz, üyelik zorunlu değil.
+Günlük ikilemleri cevapla. 5 cevapla karar tarzına dair ilk portreni gör, 10 cevapla arkadaşına uyum daveti gönder. Ücretsiz, üyelik zorunlu değil.
 
-https://kimhakli.github.io/kim-hakli/
+https://kafadengi.app/
 
 ## 7 günlük gönderi takvimi
 
@@ -27,7 +27,7 @@ https://kimhakli.github.io/kim-hakli/
 Aynı anda izne çıkıyorsunuz ama ayrı tatiller istiyorsunuz. Birlikte tatil yapmak şart mı?
 
 Ayrı ayrı mı, beraber mi? #Kafadengi
-https://kimhakli.github.io/kim-hakli/#ikilem-59
+https://kafadengi.app/#ikilem-59
 
 **Instagram açıklaması:**
 
@@ -43,7 +43,7 @@ B — Zaten izinlerimiz aynı zamana denk gelmiş. İkimizin de seveceği bir ta
 
 Kafadengi · Özgün senaryo · Kurgusal gündelik ikilem
 
-https://kimhakli.github.io/kim-hakli/#ikilem-59
+https://kafadengi.app/#ikilem-59
 
 #Kafadengi #Gününİkilemi
 
@@ -56,7 +56,7 @@ https://kimhakli.github.io/kim-hakli/#ikilem-59
 Arkadaşın konsere gelmekten son anda vazgeçti. İadesi olmayan biletin parasını kim ödemeli?
 
 Sen olsan ne yapardın? #Kafadengi
-https://kimhakli.github.io/kim-hakli/#ikilem-61
+https://kafadengi.app/#ikilem-61
 
 **Instagram açıklaması:**
 
@@ -72,7 +72,7 @@ B — Aramızda para hesabı yapmayalım. Bileti satamazsak masrafı bölüşür
 
 Kafadengi · Özgün senaryo · Kurgusal gündelik ikilem
 
-https://kimhakli.github.io/kim-hakli/#ikilem-61
+https://kafadengi.app/#ikilem-61
 
 #Kafadengi #Gününİkilemi
 
@@ -85,7 +85,7 @@ https://kimhakli.github.io/kim-hakli/#ikilem-61
 En yakın arkadaşın bir şakayla birini kırdı. Hemen söyler misin, önce ne olduğunu mu öğrenirsin?
 
 Dostluk bunu söylemeyi gerektirir mi? #Kafadengi
-https://kimhakli.github.io/kim-hakli/#ikilem-64
+https://kafadengi.app/#ikilem-64
 
 **Instagram açıklaması:**
 
@@ -101,7 +101,7 @@ B — Önce ne olduğunu öğrenirim. Belki benim bilmediğim bir mesele var.
 
 Kafadengi · Özgün senaryo · Kurgusal gündelik ikilem
 
-https://kimhakli.github.io/kim-hakli/#ikilem-64
+https://kafadengi.app/#ikilem-64
 
 #Kafadengi #Gününİkilemi
 
@@ -114,7 +114,7 @@ https://kimhakli.github.io/kim-hakli/#ikilem-64
 Komşun yine kargosunu almanı istiyor. Evdesin ama hiç müsait hissetmiyorsun. Hayır der misin?
 
 Yardımlaşma mı, sınır koymak mı? #Kafadengi
-https://kimhakli.github.io/kim-hakli/#ikilem-65
+https://kafadengi.app/#ikilem-65
 
 **Instagram açıklaması:**
 
@@ -130,7 +130,7 @@ B — Evde olmam müsait olduğum anlamına gelmez. Bu kez alamayacağımı söy
 
 Kafadengi · Özgün senaryo · Kurgusal gündelik ikilem
 
-https://kimhakli.github.io/kim-hakli/#ikilem-65
+https://kafadengi.app/#ikilem-65
 
 #Kafadengi #Gününİkilemi
 
@@ -143,7 +143,7 @@ https://kimhakli.github.io/kim-hakli/#ikilem-65
 Pazar günü evde dinlenmek istiyorsun. Teyzen haber vermeden kapıya geliyor. İçeri buyur eder misin?
 
 Sen olsan ne yapardın? #Kafadengi
-https://kimhakli.github.io/kim-hakli/#ikilem-67
+https://kafadengi.app/#ikilem-67
 
 **Instagram açıklaması:**
 
@@ -159,7 +159,7 @@ B — Bugün uygun değilim derim. Bir dahakine gelmeden haber versin.
 
 Kafadengi · Özgün senaryo · Kurgusal gündelik ikilem
 
-https://kimhakli.github.io/kim-hakli/#ikilem-67
+https://kafadengi.app/#ikilem-67
 
 #Kafadengi #Gününİkilemi
 
@@ -172,7 +172,7 @@ https://kimhakli.github.io/kim-hakli/#ikilem-67
 Otobüste yanındaki yolcu hoparlörden konuşuyor. Sesini kısmasını ister misin, birkaç durak idare mi edersin?
 
 Sen olsan ne yapardın? #Kafadengi
-https://kimhakli.github.io/kim-hakli/#ikilem-69
+https://kafadengi.app/#ikilem-69
 
 **Instagram açıklaması:**
 
@@ -188,7 +188,7 @@ B — Belki önemli bir işi var. Birkaç durak daha idare ederim.
 
 Kafadengi · Özgün senaryo · Kurgusal gündelik ikilem
 
-https://kimhakli.github.io/kim-hakli/#ikilem-69
+https://kafadengi.app/#ikilem-69
 
 #Kafadengi #Gününİkilemi
 
@@ -201,7 +201,7 @@ https://kimhakli.github.io/kim-hakli/#ikilem-69
 Giriş katta oturuyorsun. Apartman asansörü yenileniyor. Herkes aynı parayı mı ödemeli?
 
 Sence adil olan ne? #Kafadengi
-https://kimhakli.github.io/kim-hakli/#ikilem-71
+https://kafadengi.app/#ikilem-71
 
 **Instagram açıklaması:**
 
@@ -217,7 +217,7 @@ B — Her gün kullananla hiç kullanmayan aynı parayı vermesin.
 
 Kafadengi · Özgün senaryo · Kurgusal gündelik ikilem
 
-https://kimhakli.github.io/kim-hakli/#ikilem-71
+https://kafadengi.app/#ikilem-71
 
 #Kafadengi #Gününİkilemi
 
@@ -227,14 +227,14 @@ https://kimhakli.github.io/kim-hakli/#ikilem-71
 
 Kafadengi diye küçük bir proje geliştiriyorum. Birkaç günlük ikilemi cevaplayıp kendi karar tarzına bakabiliyorsun. İlk sürümü birlikte test etmek ister misin? Üyelik gerekmiyor. Özellikle 4 soru cevaplayıp Pusulam'a bakmanı ve sitedeki geri bildirim alanından neyi değiştirirdin yazmanı isterim. Gerçekten merak ediyorum: yarın yeniden açar mıydın?
 
-https://kimhakli.github.io/kim-hakli/
+https://kafadengi.app/
 
 ## 3 günlük geri bildirim döngüsü
 
-- Gün 1: 5–10 kişi; ilk oy ve Pusulam deneyimi. 4 cevapta durmak isteyenleri zorlamama.
+- Gün 1: 5–10 kişi; ilk oy ve Pusulam deneyimi. 5 cevapta durmak isteyenleri zorlamama.
 - Gün 2: Bugünkü yeni bir ikilemi gönder; geri dönenlerin sayısını ve doğal olarak gelen yorumları değerlendir.
 - Gün 3: Kafa Uyumu'nu iki gerçek kullanıcıyla dene; içerik, tasarım, hız ve paylaşım sorunlarını kaydet. Üyelik veya 18+ doğrulama gerektiren keşif özelliğini doğrulanana kadar zorunlu tutma.
 
 ## Başarı göstergeleri (hipotez, henüz ölçülmedi)
 
-İlk 10 testçinin en az 6'sı dört cevap versin, en az 3'ü ertesi gün geri dönmek istesin, en az 3'ü somut geri bildirim göndersin. Küçük ve tanıdık örneklemden genel pazar sonucu çıkarma. Opsiyonel ölçüm izinleri ve mevcut toplu panel verileriyle değerlendirme; katılımcıların kişisel oylarını isteme.
+İlk 10 testçinin en az 6'sı beş cevap versin, en az 3'ü ertesi gün geri dönmek istesin, en az 3'ü somut geri bildirim göndersin. Küçük ve tanıdık örneklemden genel pazar sonucu çıkarma. Opsiyonel ölçüm izinleri ve mevcut toplu panel verileriyle değerlendirme; katılımcıların kişisel oylarını isteme.

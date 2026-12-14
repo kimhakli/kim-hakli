@@ -1,3 +1,4 @@
+import {previewHTML as previewPage} from './build-pages.cjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -26,10 +27,6 @@ function validateCatalog(rows){
  }
  return rows;
 }
-function previewPage(c,base){
- const url=base+"ikilem/"+c.id+"/",title=escapeHTML(c.title),desc=escapeHTML(c.story+" Sen hangi taraftasın?"),cover=base+"assets/social-cover.png";
- return '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+' | Kafadengi</title><meta name="description" content="'+desc+'"><link rel="canonical" href="'+url+'"><meta property="og:type" content="article"><meta property="og:locale" content="tr_TR"><meta property="og:site_name" content="Kafadengi"><link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+desc+'"><meta property="og:url" content="'+url+'"><meta property="og:image" content="'+cover+'"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="'+title+'"><meta name="twitter:description" content="'+desc+'"><meta name="twitter:image" content="'+cover+'"><style>body{margin:0;background:#f4edf7;color:#302039;font:18px/1.55 system-ui}main{max-width:640px;margin:5vh auto;padding:24px}h1{line-height:1.15;font-size:clamp(28px,6vw,42px)}.brand{font-weight:900;font-size:30px}a{display:inline-block;background:#302039;color:white;padding:14px 22px;border-radius:12px;font-weight:700;text-decoration:none}p.choice{background:white;padding:16px;border-radius:12px}</style></head><body><main><p class="brand">kafadengi.</p><h1>'+title+'</h1><p>'+escapeHTML(c.story)+'</p><p class="choice"><strong>A</strong> · '+escapeHTML(c.a)+'</p><p class="choice"><strong>B</strong> · '+escapeHTML(c.b)+'</p><a href="../../#ikilem-'+c.id+'">İkilemi cevapla →</a></main><script>location.replace(\'../../#ikilem-'+c.id+'\');</script></body></html>';
-}
 function updateMainMetadata(html,base){
  const tags=[['property','og:url',base],['property','og:image',base+'assets/social-cover.png'],['name','twitter:image',base+'assets/social-cover.png']];
  let result=html;
@@ -51,7 +48,7 @@ function previewPlan(html,today,base){
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const args=process.argv.slice(2);assert(args.length===1&&['--check','--write'].includes(args[0]),'Kullanım: node scripts/release-content.mjs --check veya --write');
 const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const day=Object.fromEntries(parts.map(p=>[p.type,p.value]));const today=day.year+'-'+day.month+'-'+day.day;
-const base=process.env.KAFADENGI_SITE_URL||'https://kimhakli.github.io/kim-hakli/';
+const base=process.env.KAFADENGI_SITE_URL||'https://kafadengi.app/';
 const indexPath=path.join(root,'index.html'),html=fs.readFileSync(indexPath,'utf8');const plan=previewPlan(html,today,base);
 for(const filename of ['index.html','admin.html']){const content=filename==='index.html'?plan.updated:fs.readFileSync(path.join(root,filename),'utf8');for(const m of content.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)){if(m[1].trim())new vm.Script(m[1],{filename});}}
 assert(fs.existsSync(path.join(root,'assets/social-cover.png')),'Sosyal kapak eksik.');

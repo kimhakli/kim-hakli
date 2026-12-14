@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['*.html','kafadengi-*','assets/**','scripts/build-pages.cjs','tests/**','scripts/test-beta.mjs','.github/workflows/kd-feature-regression.yml']
+    paths: ['*.html','kafadengi-*','assets/**','scripts/build-pages.cjs','scripts/release-content.mjs','tests/**','scripts/test-beta.mjs','.github/workflows/kd-feature-regression.yml']
 permissions:
   contents: read
 jobs:
@@ -74,4 +74,5 @@ jobs:
         if: always()
         run: |
           node scripts/build-pages.cjs
+          node tests/release-check.cjs
           node tests/browser-ui.cjs

@@ -5,7 +5,7 @@ function installFixture() {
       const user = { id: '00000000-0000-4000-8000-000000000001', is_anonymous: true },
         session = { user };
       const ok = (data) => Promise.resolve({ data, error: null });
-      window.testVotes = [];
+      window.testVotes = window.savedTestVotes || [];
       window.testCalls = [];
       window.failVote = false;
       return {

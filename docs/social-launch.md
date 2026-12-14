@@ -35,7 +35,7 @@ Alternatif ilk gün: https://kafadengi.app/ikilem/60/ (tavsiye istemeyen arkada�
 
 ## Sabitlenecek içerikler
 1. Tanıtım: “Bir ikilem. İki bakış açısı. Sen olsan ne yapardın? Her gün yeni sorularla kendini tanı, arkadaşlarınla karşılaştır.”
-2. Pusula: “4 ikilem cevapla, ilk Pusulanı keşfet.”
+2. Pusula: “5 ikilem cevapla, ilk Pusulanı keşfet.”
 3. Kafa Uyumu: “10 ikilem cevapla, arkadaşına davet gönder. Nerede aynı düşünüyorsunuz?”
 
 ## Dağıtım ve değerlendirme

@@ -21,6 +21,8 @@ async function waitForRelease() {
   const files = [
     'kafadengi-theme.js',
     'kafadengi-ui.css',
+    'assets/bricolage-grotesque-latin-standard-normal.woff2',
+    'assets/bricolage-grotesque-latin-ext-standard-normal.woff2',
     'grup.html',
     'iletisim.html',
     'gizlilik.html',
@@ -171,6 +173,8 @@ async function audit(browser, theme, width, attempt) {
         images: [...card.querySelectorAll('img')]
           .filter(visible)
           .map((e) => e.complete && e.naturalWidth > 0),
+        headerHeight: document.querySelector('.header').offsetHeight,
+        fontsReady: document.fonts.check('800 24px "Bricolage Grotesque"', 'İlk Pusulan'),
         fits: visible(title) && inside(title, hero) && inside(hero, card),
         retry: visible(document.getElementById('voteLoadRetry')),
       };
@@ -200,6 +204,8 @@ async function audit(browser, theme, width, attempt) {
     assert.equal(result.theme, theme);
     assert.ok(result.booted && result.patches && result.fits);
     assert.equal(result.retry, offline);
+    assert.ok(result.headerHeight <= 70, 'header wrapped');
+    assert.ok(result.fontsReady, 'heading font failed to load');
     assert.ok(delta < 2, 'vote progress moved the feed');
     assert.ok(result.vitals.lcp > 0 && result.vitals.cls < 0.1, 'startup vitals');
     assert.equal(result.viewport, width);

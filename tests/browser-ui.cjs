@@ -197,6 +197,44 @@ async function exercise(engine, width) {
     await page.goto(localOrigin);
     await page.locator('#themePreference').selectOption('system');
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+    await page.waitForFunction(() => ownVotesReady);
+    await page.evaluate(() => window.releaseTotals());
+    const card = page.locator('#feed .quick-current');
+    const answered = new Set();
+    for (let n = 0; n < 5; n++) {
+      const id = await card.getAttribute('id');
+      assert.ok(!answered.has(id), 'repeated card ' + id);
+      answered.add(id);
+      await card
+        .locator('.side.vote')
+        .nth(n % 2)
+        .tap();
+      if (n < 4) {
+        await page.waitForFunction((previous) => {
+          const next = document.querySelector('#feed .quick-current');
+          return next && next.id !== previous;
+        }, id);
+        assert.ok(await page.locator('#profilePanel').isHidden());
+      }
+      if (n === 1) {
+        // Restore the same synthetic server-side answers in a new page load.
+        const pending = await card.getAttribute('id');
+        const saved = await page.evaluate(() => window.testVotes);
+        assert.equal(saved.length, 2);
+        await page.addInitScript((rows) => {
+          window.savedTestVotes = rows;
+        }, saved);
+        await page.reload();
+        await page.waitForFunction(() => ownVotesReady);
+        await page.evaluate(() => window.releaseTotals());
+        assert.equal(await card.getAttribute('id'), pending);
+        assert.equal(await page.locator('#firstCardDots').getAttribute('aria-valuenow'), '2');
+      }
+    }
+    await page.locator('#portraitPreview').waitFor({ state: 'visible' });
+    await page.locator('#portraitPreview').evaluate((img) => img.decode());
+    assert.equal(await page.evaluate(() => testVotes.length), 5);
+    console.log('PASS five taps, reload after two, Pusula reveal');
     assert.deepEqual(errors, []);
     console.log(
       'PASS',

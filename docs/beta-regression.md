@@ -1,7 +1,19 @@
 # Beta regresyon testleri
 
-`node scripts/test-beta.mjs` bağımlılık kurmadan temel katalog, hızlı tur, aşama eşikleri, paylaşım metinleri, sonuç kartı eşikleri, HTML ID referansları ve JavaScript sözdizimini denetler. Poster yerleşimi tahmini metin genişliğiyle kontrol edilir; gerçek canvas/font render testi değildir.
+## Yayın öncesi
 
-Ardından `node scripts/release-content.mjs --check` ile yayın sayfalarının güncel olduğunu kontrol et. Tarih ilerlediğinde `--write` çalıştırıp oluşan değişiklikleri incele.
+- `node scripts/test-beta.mjs` katalog, hızlı tur, kart eşikleri, paylaşım ve JavaScript denetimlerini çalıştırır.
+- `for test in tests/*.test.cjs; do node "$test" || exit 1; done` çevrimdışı testleri çalıştırır.
+- `node scripts/build-pages.cjs && node tests/release-check.cjs` Cloudflare çıktısındaki her bağlantıyı, yönlendirmeyi ve site haritasını doğrular. Tarihi gelmemiş ikilemlerin paylaşım sayfası olmamalı.
+- Depodaki statik önizlemeleri ayrıca güncellemek için `node scripts/release-content.mjs --write` ve ardından `node scripts/release-content.mjs --check` çalıştır. Varsayılan adres https://kafadengi.app/.
+- `index.html` değiştiğinde [yayın kontrolünü](../QUESTION-PUBLISHING.md) tamamla.
 
-Tarayıcı, DNS, e-posta, HTTPS ve gerçek Supabase REST uçtan uca testlerinin yerine geçmez. Testler mevcut kullanıcı verilerini değiştirmez.
+## Tarayıcı testleri
+
+`npm install --no-save playwright@1.66.0 axe-core@4.14.1` ve `npx playwright install --with-deps chromium webkit` ile test ortamını hazırla. Önce Cloudflare çıktısını oluştur.
+
+- `node tests/browser-journeys.cjs` iki yönde kaydırmayı, hatalı kayıt sonrası tekrar denemeyi, davetleri ve grup sonuçlarını dener.
+- `node tests/browser-ui.cjs` Chromium ve WebKit ile 320 ve 390 pikselde klavye, odak, tema, kart başlıkları ve beş cevaplık ilk turu sınar.
+- `node tests/responsive-audit.cjs` iki tema ve dört genişlikte beşer yüklemeyi ölçer. Her yüklemede akışı ve Pusula ekranını axe ile tarar. Beşinci yüklemedeki 16 görseli `screenshots/` dizinine kaydeder.
+
+GitHub Actions canlı testi dağıtılan sürümü doğrular. Normal akışta sentetik cevaplar kullanır ve kesinti testinde Supabase isteklerini engeller. Gerçek oy kaydı, e-posta teslimi, ekran okuyucu ve telefonun paylaşım menüsü [beta pilotunda](beta-pilot.md) ayrıca denenmelidir.
