@@ -31,7 +31,7 @@ function previewHTML(c,domain){
 }
 function build(root,io=fs,today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())){
  const out=path.join(root,'dist'),domain='https://kafadengi.app/';
- const textFiles=['index.html','robots.txt','ads.txt','gizlilik.html','iletisim.html','grup.html','kafadengi-ui.css'];
+ const textFiles=['index.html','robots.txt','ads.txt','gizlilik.html','iletisim.html','grup.html','kafadengi-ui.css','kafadengi-theme.js'];
  const assets=['assets/favicon.svg','assets/social-cover.png','assets/kafadengi-scenes-v1.avif','assets/balcony.webp','assets/flight.webp','assets/cafe.webp','assets/office.webp'];
  for(const rel of [...textFiles,...assets]){
   let current=root;

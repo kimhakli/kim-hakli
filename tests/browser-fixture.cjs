@@ -1,0 +1,94 @@
+// Fake the Supabase client inside an isolated browser. No production accounts or writes.
+function installFixture() {
+  window.supabase = {
+    createClient() {
+      const user = { id: '00000000-0000-4000-8000-000000000001', is_anonymous: true },
+        session = { user };
+      const ok = (data) => Promise.resolve({ data, error: null });
+      window.testVotes = [];
+      window.testCalls = [];
+      window.failVote = false;
+      return {
+        auth: {
+          getSession: () => ok({ session }),
+          signInAnonymously: () => ok({ session }),
+          onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+        },
+        from(table) {
+          const q = {
+            select() {
+              return q;
+            },
+            eq() {
+              return q;
+            },
+            order() {
+              return q;
+            },
+            limit() {
+              return q;
+            },
+            async then(resolve) {
+              if (table === 'secure_votes') {
+                await window.testLoadGate;
+                if (window.failLoad)
+                  return resolve({ data: null, error: { message: 'Synthetic read failure' } });
+              }
+              return ok(table === 'secure_votes' ? window.testVotes : []).then(resolve);
+            },
+            upsert(v) {
+              window.testCalls.push({ table, v });
+              if (window.failVote)
+                return Promise.resolve({ data: null, error: { message: 'Synthetic network error' } });
+              window.testVotes.push({ ...v, created_at: new Date().toISOString() });
+              return ok(null);
+            },
+            insert() {
+              return ok(null);
+            },
+          };
+          return q;
+        },
+        async rpc(name, args) {
+          window.testCalls.push({ name, args });
+          if (name === 'vote_totals') await window.testTotalsGate;
+          if (name === 'kafa_group_v1') {
+            if (args.p_action === 'list') return ok([]);
+            if (args.p_action === 'create')
+              return ok({
+                status: 'waiting',
+                id: args.p_id,
+                label: args.p_label,
+                count: 1,
+                owner: true,
+                expires_at: '2030-01-01',
+              });
+            if (args.p_action === 'get')
+              return ok({ status: 'join', label: 'Synthetic invitation', full: false });
+            if (args.p_action === 'join')
+              return ok({
+                status: 'ready',
+                id: args.p_id,
+                label: 'Synthetic invitation',
+                count: 3,
+                owner: false,
+                expires_at: '2030-01-01',
+                score: 80,
+                people: [{ nickname: 'Test member', self: true }, { nickname: 'A' }, { nickname: 'B' }],
+                pairs: [
+                  { a: 'Test member', b: 'A', score: 80 },
+                  { a: 'Test member', b: 'B', score: 70 },
+                  { a: 'A', b: 'B', score: 90 },
+                ],
+              });
+          }
+          if (name === 'kafa_story_finish')
+            return ok({ status: 'completed', same_count: 8, insights: {} });
+          return ok([]);
+        },
+      };
+    },
+  };
+}
+const mock = '(' + installFixture.toString() + ')();';
+module.exports = { mock };

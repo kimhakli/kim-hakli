@@ -3,15 +3,15 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html','grup.html','tests/**','scripts/test-beta.mjs','.github/workflows/kd-feature-regression.yml']
+    paths: ['*.html','kafadengi-*','assets/**','scripts/build-pages.cjs','tests/**','scripts/test-beta.mjs','.github/workflows/kd-feature-regression.yml']
 permissions:
   contents: read
 jobs:
   regression:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
       - name: Existing offline regression suites
@@ -34,7 +34,7 @@ jobs:
         run: node scripts/test-beta.mjs
       - name: Install browser
         if: always()
-        run: npm install --no-save playwright && npx playwright install --with-deps chromium
+        run: npm install --no-save playwright@1.66.0 axe-core@4.14.1 && npx playwright install --with-deps chromium webkit
       - name: Browser portrait PNG regression
         if: always()
         run: |
@@ -70,3 +70,8 @@ jobs:
       - name: Isolated user journeys
         if: always()
         run: node tests/browser-journeys.cjs
+      - name: Test mobile layout, themes and keyboard access in Chromium and WebKit
+        if: always()
+        run: |
+          node scripts/build-pages.cjs
+          node tests/browser-ui.cjs
