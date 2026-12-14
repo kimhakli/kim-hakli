@@ -97,7 +97,7 @@ async function checkHeadlines(page) {
 async function exercise(engine, width) {
   const browser = await engine.launch();
   try {
-    const page = await browser.newPage({
+    const context = await browser.newContext({
       viewport: { width, height: width === 320 ? 568 : 844 },
       isMobile: true,
       hasTouch: true,
@@ -105,6 +105,7 @@ async function exercise(engine, width) {
       reducedMotion: 'reduce',
       serviceWorkers: 'block',
     });
+    const page = await context.newPage();
     page.setDefaultTimeout(10000);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
