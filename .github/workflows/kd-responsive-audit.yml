@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install playwright && npx playwright install --with-deps chromium
+      - run: npm install playwright axe-core && npx playwright install --with-deps chromium
       - name: Audit live responsive layout
         run: |
           node <<'JS'
@@ -25,16 +25,19 @@ jobs:
             for(const width of [320,390,768,1440]){
               const page=await browser.newPage({viewport:{width,height:900},isMobile:width<500,hasTouch:width<500});
               await page.route('**/*',route=>{const req=route.request();const u=new URL(req.url());if(u.hostname.endsWith('.supabase.co')&&req.method()!=='GET'&&req.method()!=='HEAD')return route.fulfill({status:503,contentType:'application/json',body:'{}'});return route.continue();});
+              await page.addInitScript(()=>{window.kdVitals={lcp:0,cls:0};try{new PerformanceObserver(list=>{for(const e of list.getEntries())window.kdVitals.lcp=e.startTime;}).observe({type:'largest-contentful-paint',buffered:true});new PerformanceObserver(list=>{for(const e of list.getEntries())if(!e.hadRecentInput)window.kdVitals.cls+=e.value;}).observe({type:'layout-shift',buffered:true});}catch(e){}});
               const errors=[];page.on('pageerror',e=>errors.push(e.message));
               await page.goto('https://kafadengi.app/?audit='+Date.now(),{waitUntil:'domcontentloaded'});
               await page.waitForTimeout(1800);
+              await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+              const accessibility=await page.evaluate(async()=>{const a=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa']}});return a.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary})).slice(0,8)}));});
               const result=await page.evaluate(()=>{
                 const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
                 const buttons=[...document.querySelectorAll('#feed .side.vote')].filter(visible);
-                return {patch:!!document.querySelector('#kd-responsive-polish'),accessibilityPatch:!!document.querySelector('#kd-accessibility-polish'),navigation:performance.getEntriesByType('navigation').map(n=>({domContentLoaded:Math.round(n.domContentLoadedEventEnd),transferBytes:n.transferSize})),resources:performance.getEntriesByType('resource').map(n=>({name:n.name,bytes:n.transferSize,duration:Math.round(n.duration)})).filter(n=>n.name.includes('/assets/')),navTargets:[...document.querySelectorAll('.section-nav a')].filter(visible).map(e=>Math.round(e.getBoundingClientRect().height)),viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,buttons:buttons.map(e=>({height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width,text:e.innerText,font:getComputedStyle(e.querySelector('.side-text')||e).fontSize})),images:[...document.querySelectorAll('#feed img')].filter(visible).map(e=>({loaded:e.complete&&e.naturalWidth>0,src:e.getAttribute('src')})),overflow:[...document.querySelectorAll('body *')].filter(e=>visible(e)&&e.getBoundingClientRect().right>innerWidth+2&&getComputedStyle(e).position!=='fixed').slice(0,12).map(e=>e.tagName+'.'+String(e.className).slice(0,100))};
+                return {vitals:window.kdVitals,patch:!!document.querySelector('#kd-responsive-polish'),accessibilityPatch:!!document.querySelector('#kd-accessibility-polish'),navigation:performance.getEntriesByType('navigation').map(n=>({domContentLoaded:Math.round(n.domContentLoadedEventEnd),transferBytes:n.transferSize})),resources:performance.getEntriesByType('resource').map(n=>({name:n.name,bytes:n.transferSize,duration:Math.round(n.duration)})).filter(n=>n.name.includes('/assets/')),navTargets:[...document.querySelectorAll('.section-nav a')].filter(visible).map(e=>Math.round(e.getBoundingClientRect().height)),viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,buttons:buttons.map(e=>({height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width,text:e.innerText,font:getComputedStyle(e.querySelector('.side-text')||e).fontSize})),images:[...document.querySelectorAll('#feed img')].filter(visible).map(e=>({loaded:e.complete&&e.naturalWidth>0,src:e.getAttribute('src')})),overflow:[...document.querySelectorAll('body *')].filter(e=>visible(e)&&e.getBoundingClientRect().right>innerWidth+2&&getComputedStyle(e).position!=='fixed').slice(0,12).map(e=>e.tagName+'.'+String(e.className).slice(0,100))};
               });
-              console.log('AUDIT',width,JSON.stringify({...result,errors}));
-              if(!result.patch||result.scrollWidth>result.viewport+2||errors.length)failed=true;
+              console.log('AUDIT',width,JSON.stringify({...result,errors,accessibility}));
+              if(!result.patch||!result.accessibilityPatch||result.navTargets.some(h=>h<44)||result.scrollWidth>result.viewport+2||errors.length)failed=true;
               await page.close();
             }
             await browser.close();if(failed)process.exitCode=1;
