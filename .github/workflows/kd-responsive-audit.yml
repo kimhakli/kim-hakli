@@ -24,13 +24,14 @@ jobs:
             let failed=false;
             for(const width of [320,390,768,1440]){
               const page=await browser.newPage({viewport:{width,height:900},isMobile:width<500,hasTouch:width<500});
+              await page.route('**/*',route=>{const req=route.request();const u=new URL(req.url());if(u.hostname.endsWith('.supabase.co')&&req.method()!=='GET'&&req.method()!=='HEAD')return route.fulfill({status:503,contentType:'application/json',body:'{}'});return route.continue();});
               const errors=[];page.on('pageerror',e=>errors.push(e.message));
               await page.goto('https://kafadengi.app/?audit='+Date.now(),{waitUntil:'domcontentloaded'});
               await page.waitForTimeout(1800);
               const result=await page.evaluate(()=>{
                 const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
                 const buttons=[...document.querySelectorAll('#feed .side.vote')].filter(visible);
-                return {patch:!!document.querySelector('#kd-responsive-polish'),viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,buttons:buttons.map(e=>({height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width,text:e.innerText,font:getComputedStyle(e.querySelector('.side-text')||e).fontSize})),images:[...document.querySelectorAll('#feed img')].filter(visible).map(e=>({loaded:e.complete&&e.naturalWidth>0,src:e.getAttribute('src')})),overflow:[...document.querySelectorAll('body *')].filter(e=>visible(e)&&e.getBoundingClientRect().right>innerWidth+2&&getComputedStyle(e).position!=='fixed').slice(0,12).map(e=>e.tagName+'.'+String(e.className).slice(0,100))};
+                return {patch:!!document.querySelector('#kd-responsive-polish'),accessibilityPatch:!!document.querySelector('#kd-accessibility-polish'),navigation:performance.getEntriesByType('navigation').map(n=>({domContentLoaded:Math.round(n.domContentLoadedEventEnd),transferBytes:n.transferSize})),resources:performance.getEntriesByType('resource').map(n=>({name:n.name,bytes:n.transferSize,duration:Math.round(n.duration)})).filter(n=>n.name.includes('/assets/')),navTargets:[...document.querySelectorAll('.section-nav a')].filter(visible).map(e=>Math.round(e.getBoundingClientRect().height)),viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth,buttons:buttons.map(e=>({height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width,text:e.innerText,font:getComputedStyle(e.querySelector('.side-text')||e).fontSize})),images:[...document.querySelectorAll('#feed img')].filter(visible).map(e=>({loaded:e.complete&&e.naturalWidth>0,src:e.getAttribute('src')})),overflow:[...document.querySelectorAll('body *')].filter(e=>visible(e)&&e.getBoundingClientRect().right>innerWidth+2&&getComputedStyle(e).position!=='fixed').slice(0,12).map(e=>e.tagName+'.'+String(e.className).slice(0,100))};
               });
               console.log('AUDIT',width,JSON.stringify({...result,errors}));
               if(!result.patch||result.scrollWidth>result.viewport+2||errors.length)failed=true;
