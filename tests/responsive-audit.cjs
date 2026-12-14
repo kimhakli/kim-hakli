@@ -219,7 +219,7 @@ async function audit(browser, theme, width, attempt) {
     assert.equal(result.buttons.length, 2);
     assert.ok(result.buttons.every((b) => b.height >= 44 && b.disabled === offline));
     assert.ok(result.images.every(Boolean));
-    return result.vitals.cls;
+    return {cls:result.vitals.cls,lcp:result.vitals.lcp,theme,width,attempt};
   } finally {
     await page.close();
   }
@@ -249,11 +249,13 @@ async function audit(browser, theme, width, attempt) {
     revision,
     cls.length,
     'passed, max unexpected shift sum',
-    Math.max(...cls),
+    Math.max(...cls.map(v=>v.cls)),
     'failed',
     failed,
   );
   assert.equal(cls.length, 40);
+  const lcp=cls.map(v=>v.lcp).sort((a,b)=>a-b);
+  console.log('LAB LCP',JSON.stringify({p75:lcp[Math.ceil(lcp.length*.75)-1],max:lcp.at(-1),over2500:cls.filter(v=>v.lcp>2500)}));
 })().catch((e) => {
   console.error(e);
   process.exitCode = 1;

@@ -16,4 +16,4 @@
 - `node tests/browser-ui.cjs` Chromium ve WebKit ile 320 ve 390 pikselde klavye, odak, tema, kart başlıkları ve beş cevaplık ilk turu sınar.
 - `node tests/responsive-audit.cjs` iki tema ve dört genişlikte beşer yüklemeyi ölçer. Her yüklemede akışı ve Pusula ekranını axe ile tarar. Beşinci yüklemedeki 16 görseli `screenshots/` dizinine kaydeder.
 
-GitHub Actions canlı testi dağıtılan sürümü doğrular. Normal akışta sentetik cevaplar kullanır ve kesinti testinde Supabase isteklerini engeller. Gerçek oy kaydı, e-posta teslimi, ekran okuyucu ve telefonun paylaşım menüsü [beta pilotunda](beta-pilot.md) ayrıca denenmelidir.
+GitHub Actions canlı testi dağıtılan sürümü doğrular. Normal akışta sentetik cevaplar kullanır ve kesinti testinde Supabase isteklerini engeller. Gizlilik başvurusu iptal, bekleme, yinelenen başvuru ve hata durumları ile isteğe bağlı ölçümün varsayılan kapalı olması, tekilleştirilmesi ve sekmeler arası iptali de sentetik tarayıcıda sınanır. Gerçek oy kaydı, e-posta teslimi, ekran okuyucu ve telefonun paylaşım menüsü [beta pilotunda](beta-pilot.md) ayrıca denenmelidir.

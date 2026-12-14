@@ -218,6 +218,53 @@ async function exercise(engine, width) {
     await verify('private portrait options');
     await page.locator('.portrait-options summary').click();
     console.log('PASS 34/35 collection boundary and both private export formats');
+    // Privacy and opt-in measurement use only the isolated fixture.
+    const usage = page.locator('#usageConsent');
+    await usage.locator('xpath=ancestor::details').locator('summary').click();
+    assert.equal(await usage.isChecked(),false);
+    await page.evaluate(()=>recordUsage('portrait_share'));
+    assert.deepEqual(await page.evaluate(()=>testUsageWrites),[]);
+    await usage.check();
+    await page.waitForFunction(()=>testUsageWrites.includes('visit'));
+    await page.evaluate(()=>recordUsage('portrait_share'));
+    await page.evaluate(()=>recordUsage('portrait_share'));
+    assert.equal(await page.evaluate(()=>testUsageWrites.filter(k=>k==='portrait_share').length),1);
+    const second = await page.context().newPage();
+    try {
+      await intercept(second);
+      await second.goto(localOrigin+'/gizlilik.html');
+      await second.evaluate(()=>localStorage.setItem('kafadengi_optional_usage_v1','no'));
+      await page.waitForFunction(()=>!document.getElementById('usageConsent').checked);
+      await page.evaluate(()=>recordUsage('match_share'));
+      assert.equal(await page.evaluate(()=>testUsageWrites.includes('match_share')),false);
+    } finally {await second.close();}
+    await page.locator('#privacyRights summary').click();
+    const submit=page.locator('#privacySubmit'), refresh=page.locator('#privacyRefresh'), status=page.locator('#privacyStatus');
+    await refresh.click();
+    await status.getByText('Henüz başvurun yok.').waitFor();
+    page.once('dialog',d=>d.dismiss());
+    await submit.click();
+    assert.equal(await page.evaluate(()=>testPrivacyRows.length),0);
+    await page.evaluate(()=>{window.testPrivacyGate=new Promise(r=>window.releasePrivacy=r)});
+    page.once('dialog',d=>d.accept());
+    await submit.click();
+    assert.ok(await submit.isDisabled());
+    assert.ok(await refresh.isDisabled());
+    await page.evaluate(()=>window.releasePrivacy());
+    await page.locator('#privacyList li').first().waitFor();
+    assert.equal(await page.locator('#privacyList li').count(),1);
+    assert.match(await page.locator('#privacyList').innerText(),/Bekliyor/);
+    page.once('dialog',d=>d.accept());
+    await submit.click();
+    await status.getByText('Bu türde açık bir başvurun zaten var.').waitFor();
+    await page.locator('#privacyKind').selectOption('erase_history');
+    await page.evaluate(()=>window.testPrivacyFailure=true);
+    page.once('dialog',d=>d.accept());
+    await submit.click();
+    await status.getByText('Başvuru gönderilemedi. Tekrar dene.').waitFor();
+    assert.equal(await page.evaluate(()=>testPrivacyRows.length),1);
+    await verify('privacy rights and usage controls');
+    console.log('PASS consent default, deduplication, cross-tab opt-out, privacy cancel, pending, duplicate and retry');
     for (const name of ['gizlilik', 'iletisim', 'grup']) {
       await page.goto(localOrigin + '/' + name + '.html');
       if (name === 'grup') await page.locator('#start').waitFor({ state: 'visible' });

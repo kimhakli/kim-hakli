@@ -7,6 +7,9 @@ function installFixture() {
       const ok = (data) => Promise.resolve({ data, error: null });
       window.testVotes = window.savedTestVotes || [];
       window.testCalls = [];
+      window.testPrivacyRows = [];
+      window.testUsageWrites = [];
+      window.testPrivacyFailure = false;
       window.failVote = false;
       return {
         auth: {
@@ -34,7 +37,7 @@ function installFixture() {
                 if (window.failLoad)
                   return resolve({ data: null, error: { message: 'Synthetic read failure' } });
               }
-              return ok(table === 'secure_votes' ? window.testVotes : []).then(resolve);
+              return ok(table === 'secure_votes' ? window.testVotes : table === 'privacy_requests' ? window.testPrivacyRows : []).then(resolve);
             },
             upsert(v) {
               window.testCalls.push({ table, v });
@@ -43,7 +46,14 @@ function installFixture() {
               window.testVotes.push({ ...v, created_at: new Date().toISOString() });
               return ok(null);
             },
-            insert() {
+            async insert(v) {
+              if (table === 'privacy_requests') {
+                await window.testPrivacyGate;
+                if (window.testPrivacyFailure) return {data:null,error:{message:'Synthetic request failure'}};
+                if (window.testPrivacyRows.some(r=>r.request_kind===v.request_kind)) return {data:null,error:{code:'23505'}};
+                window.testPrivacyRows.push({id:'test-request-'+(window.testPrivacyRows.length+1),request_kind:v.request_kind,status:'pending',created_at:new Date().toISOString()});
+              }
+              if(table==='optional_usage_days') window.testUsageWrites.push(v.event_kind);
               return ok(null);
             },
           };

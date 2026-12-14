@@ -765,15 +765,15 @@ function initPrivacyRights(){
    for(const row of data){const li=document.createElement('li');li.textContent=(names[row.request_kind]||'Başvuru')+' · '+(states[row.status]||'Bilinmiyor')+' · '+new Date(row.created_at).toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul'})+' · No: '+row.id;list.append(li);}
   }catch(e){if(token===generation)status.textContent='Başvurular alınamadı. Tekrar dene.';}
  }
- refresh.onclick=load;
+ refresh.onclick=()=>{if(!submit.disabled)void load();};
  submit.onclick=async()=>{const kind=by('privacyKind').value;if(!Object.hasOwn(names,kind)||submit.disabled)return;
   if(!confirm(names[kind]+' başvurusu gönderilsin mi? Bu işlem otomatik silme yapmaz.'))return;
-  submit.disabled=true;const token=++generation;status.textContent='Başvuru gönderiliyor…';
+  submit.disabled=true;refresh.disabled=true;const token=++generation;status.textContent='Başvuru gönderiliyor…';
   try{const {data:s}=await db.auth.getSession();if(token!==generation)return;if(!s.session){status.textContent='Mevcut hesabına giriş yap.';return;}
    const {error}=await db.from('privacy_requests').insert({request_kind:kind});if(token!==generation)return;
    if(error){if(error.code==='23505'){status.textContent='Bu türde açık bir başvurun zaten var.';return;}throw error;}
    await load();
-  }catch(e){if(token===generation)status.textContent='Başvuru gönderilemedi. Tekrar dene.';}finally{submit.disabled=false;}
+  }catch(e){if(token===generation)status.textContent='Başvuru gönderilemedi. Tekrar dene.';}finally{submit.disabled=false;refresh.disabled=false;}
  };
  db.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'||event==='SIGNED_IN'){generation++;list.replaceChildren();status.textContent='Oturum güncellendi. Başvurularını tekrar kontrol et.';}});
 }
@@ -782,7 +782,9 @@ function initUsage(){
  checkbox.checked=usageEnabled;
  checkbox.addEventListener('change',()=>{usageEnabled=checkbox.checked;try{localStorage.setItem(usageKey,usageEnabled?'yes':'no');}catch(e){}if(usageEnabled)void recordUsage('visit');});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void recordUsage('visit');});
- window.addEventListener('pageshow',()=>void recordUsage('visit'));
+ const syncUsage=()=>{try{usageEnabled=localStorage.getItem(usageKey)==='yes';checkbox.checked=usageEnabled;}catch(e){}};
+ window.addEventListener('storage',e=>{if(e.key===usageKey||e.key===null)syncUsage();});
+ window.addEventListener('pageshow',()=>{syncUsage();void recordUsage('visit');});
 }
 
 async function ensureAuth(){if(!authPromise)authPromise=(async()=>{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session)return data.session.user.id;const x=await db.auth.signInAnonymously();if(x.error)throw x.error;return x.data.user.id;})().catch(e=>{authPromise=null;throw e});return authPromise;}
