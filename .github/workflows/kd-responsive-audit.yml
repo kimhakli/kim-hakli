@@ -20,6 +20,7 @@ jobs:
           node <<'JS'
           const {chromium}=require('playwright');
           (async()=>{
+            require('node:fs').mkdirSync('screenshots',{recursive:true});
             const browser=await chromium.launch();
             let failed=false;
             for(const width of [320,390,768,1440]){
@@ -38,8 +39,15 @@ jobs:
               });
               console.log('AUDIT',width,JSON.stringify({...result,errors,accessibility}));
               if(result.vitals.cls>0.10||accessibility.length||!result.premiumV2||!result.premiumPatch||!result.patch||!result.accessibilityPatch||result.navTargets.some(h=>h<44)||result.scrollWidth>result.viewport+2||errors.length)failed=true;
+              await page.screenshot({path:`screenshots/live-${width}.png`,fullPage:true,animations:'disabled'});
               await page.close();
             }
             await browser.close();if(failed)process.exitCode=1;
           })().catch(e=>{console.error(e);process.exitCode=1});
           JS
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-responsive-screenshots
+          path: screenshots/*.png
