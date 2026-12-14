@@ -34,6 +34,13 @@ async function waitForRelease() {
       signal: AbortSignal.timeout(12000),
     });
     if (!r.ok) throw Error(name + ' HTTP ' + r.status);
+    if(name.endsWith('.html')){
+      assert.equal(r.headers.get('x-content-type-options'),'nosniff');
+      assert.equal(r.headers.get('x-frame-options')?.toUpperCase(),'DENY');
+      assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+      const policy=r.headers.get('permissions-policy')||'';
+      for(const feature of ['camera','microphone','geolocation'])assert.match(policy,new RegExp(feature+'\\s*=\\s*\\(\\s*\\)'));
+    }
     return Buffer.from(await r.arrayBuffer());
   };
   for (let attempt = 0; attempt < 36; attempt++) {
@@ -71,7 +78,10 @@ function observe(theme) {
   if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift'))
     throw Error('Missing layout-shift API');
   new PerformanceObserver((list) => {
-    for (const e of list.getEntries()) window.vitals.lcp = e.startTime;
+    for (const e of list.getEntries()){
+      window.vitals.lcp = e.startTime;
+      window.vitals.lcpElement={tag:e.element?.tagName||'',id:e.element?.id||'',renderTime:e.renderTime,loadTime:e.loadTime};
+    }
   }).observe({ type: 'largest-contentful-paint', buffered: true });
   new PerformanceObserver((list) => {
     for (const e of list.getEntries()) {
@@ -180,6 +190,13 @@ async function audit(browser, theme, width, attempt) {
       };
     });
     const delta = Math.abs((await feedTop()) - loading);
+    if(result.vitals.lcp>2500){
+      const timing=await page.evaluate(()=>{
+        const n=performance.getEntriesByType('navigation')[0];
+        return {navigation:n&&{responseStart:n.responseStart,responseEnd:n.responseEnd,domContentLoaded:n.domContentLoadedEventEnd,loadEnd:n.loadEventEnd},slowResources:performance.getEntriesByType('resource').sort((a,b)=>b.duration-a.duration).slice(0,8).map(r=>{const u=new URL(r.name);return {host:u.hostname,path:u.origin===location.origin?u.pathname:'(external)',type:r.initiatorType,start:Math.round(r.startTime),duration:Math.round(r.duration),bytes:r.transferSize};})};
+      });
+      console.log('LCP DETAIL',theme,width,attempt,JSON.stringify({element:result.vitals.lcpElement,...timing}));
+    }
     console.log(
       'AUDIT',
       theme,

@@ -45,7 +45,7 @@ function build(root,io=fs,today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europ
  const revision=(process.env.CF_PAGES_COMMIT_SHA||require('node:crypto').createHash('sha256').update(index).digest('hex')).slice(0,12);
  const texts=textFiles.map(rel=>({rel,content:rel==='index.html'?index.replace(marker,manifest).replace(/Beta · [^<]+(?=<\/small>)/,'Beta · '+today+' · '+revision):io.readFileSync(path.join(root,rel),'utf8')}));
  texts.push({rel:'version.json',content:JSON.stringify({revision,date:today})});
- texts.push({rel:'_headers',content:'/*\n  Cache-Control: no-cache, must-revalidate\n/assets/*\n  Cache-Control: public, max-age=86400\n'});
+ texts.push({rel:'_headers',content:'/*\n  Cache-Control: no-cache, must-revalidate\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: no-referrer\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n/assets/*\n  Cache-Control: public, max-age=86400\n'});
  for(const c of published)texts.push({rel:'ikilem/'+c.id+'/index.html',content:preparePreview(previewHTML(c,domain),c.id)});
  texts.push({rel:'sitemap.xml',content:'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[domain,...published.map(c=>domain+'ikilem/'+c.id+'/')].map(url=>'  <url><loc>'+url+'</loc></url>').join('\n')+'\n</urlset>\n'});
  io.rmSync(out,{recursive:true,force:true});
