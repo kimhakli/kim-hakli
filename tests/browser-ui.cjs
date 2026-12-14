@@ -105,13 +105,26 @@ async function checkRecovery(page, verify) {
   await page.locator('#accountForgot').click();
   assert.deepEqual(await page.evaluate(() => window.testResetTargets), [localOrigin + '/']);
   assert.match(await message.innerText(), /kayıtlı bir hesap varsa/);
+  await page.locator('#accountPassword').fill('synthetic-login-only');
   await page.keyboard.press('Escape');
+  await page.locator('#accountModal').waitFor({ state: 'hidden' });
+  for (const id of ['accountEmail', 'accountPassword'])
+    assert.equal(await page.locator('#' + id).inputValue(), '');
   await page.evaluate(() => window.testRecovery());
   await page.locator('#accountNewPassword').waitFor();
   await verify('recovery dialog');
   const save = page.locator('#accountSavePassword');
   const first = page.locator('#accountNewPassword');
   const repeat = page.locator('#accountRepeatPassword');
+  await first.fill('cancel-only');
+  await repeat.fill('cancel-only');
+  await page.locator('#accountClose').click();
+  await page.locator('#accountOpen').click();
+  await page.locator('#accountLogout').waitFor();
+  assert.equal(await first.inputValue(), '');
+  assert.equal(await repeat.inputValue(), '');
+  assert.equal(await page.locator('#accountRecovery').isVisible(), false);
+  await page.locator('#accountSetPassword').click();
   await first.fill('example-only-123');
   await repeat.fill('example-only-456');
   await save.click();
@@ -134,6 +147,18 @@ async function checkRecovery(page, verify) {
   assert.equal(await first.inputValue(), '');
   assert.equal(await repeat.inputValue(), '');
   await verify('verified member dialog');
+  await page.locator('#accountSetPassword').click();
+  await first.fill('sign-out-only');
+  await repeat.fill('sign-out-only');
+  await page.evaluate(() => window.testSignOut());
+  await page.locator('#accountEmail').waitFor();
+  assert.equal(await first.inputValue(), '');
+  assert.equal(await repeat.inputValue(), '');
+  assert.equal(await page.locator('#accountLogout').isVisible(), false);
+  assert.equal(await page.locator('#accountSetPassword').isVisible(), false);
+  assert.equal(await page.locator('#accountStatus').innerText(), '');
+  await verify('signed out during recovery');
+  console.log('PASS dialog dismissal, recovery cancellation and sign-out cleanup');
   console.log('PASS synthetic reset target, mismatch, expired session, rejection, retry and field clearing');
 }
 async function exercise(engine, width) {

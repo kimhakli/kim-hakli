@@ -8,6 +8,10 @@ function installFixture() {
       const listeners = new Set();
       window.testResetTargets = [];
       window.testPasswordAttempts = 0;
+      window.testSignOut = () => {
+        session.user = user;
+        for (const listener of listeners) listener('SIGNED_OUT', null);
+      };
       window.testRecovery = () => {
         session.user = { ...user, is_anonymous: false, email: 'pilot@example.invalid',
           email_confirmed_at: '2026-01-01T00:00:00Z' };
