@@ -118,6 +118,24 @@ async function run() {
     const id = await page.evaluate(async () => (await db.auth.getUser()).data.user?.id);
     assert.equal(id, user.id);
     console.log('PASS recovery callback, password update, logout and same-account sign-in');
+    stage = 'second tab signed in';
+    const other = await context.newPage();
+    await other.goto(site + '/');
+    await other.waitForFunction(expected => roundOwner === expected && ownVotesReady, id);
+    await other.evaluate(() => {
+      for (const story of cases.filter(c => c.publishedAt <= publicationDay()).slice(0, 5))
+        votesLocal[story.id] = { choice: 0, createdAt: new Date().toISOString() };
+      buildProfile();
+      openScreen('profilePanel');
+    });
+    await other.waitForSelector('#portraitPreview');
+    stage = 'cross-tab sign-out';
+    await page.click('#accountLogout');
+    await other.waitForFunction(() => !currentPortrait && !myAnswerCount() && !portraitExports.size);
+    await other.waitForFunction(previous => ownVotesReady && roundOwner && roundOwner !== previous, id);
+    assert.equal(await other.locator('#portraitPreview').getAttribute('src'), null);
+    assert.equal(await other.locator('#accountOpen').innerText(), 'Giriş / Üyelik');
+    console.log('PASS second tab clears private portrait and switches to guest');
   } finally {
     server.close();
     await browser.close();
