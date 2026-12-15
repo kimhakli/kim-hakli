@@ -505,6 +505,34 @@ async function exercise(engine, width) {
     await verify('first card format and caption fallback');
     console.log('PASS five taps, reload after two, Pusula reveal, both PNG previews and caption fallback');
     await checkRecovery(page, verify);
+    const invite = await context.newPage();
+    invite.setDefaultTimeout(8000);
+    invite.on('pageerror', e => errors.push(e.message));
+    await intercept(invite);
+    const ids = await page.evaluate(() => cases.slice(0, 10).map(c => c.id));
+    await invite.addInitScript(question_ids => {
+      window.testInvite = { status: 'pending', owner: false, question_ids };
+      window.savedTestVotes = question_ids.slice(0, Number(sessionStorage.getItem('answered') || 6))
+        .map(story_id => ({story_id, choice: 0, created_at: '2026-01-01T12:00:00Z'}));
+    }, ids);
+    await invite.goto(localOrigin + '/#uyum=00000000-0000-4000-8000-000000000099');
+    const resume = invite.locator('#matchQuestions');
+    await resume.waitFor({state:'visible'});
+    assert.match(await resume.innerText(), /4 ikilem/);
+    await resume.click();
+    const seventh = invite.locator('#feed .quick-current#ikilem-' + ids[6]);
+    await seventh.waitFor({state:'visible'});
+    const depth = await invite.evaluate(() => history.length);
+    await invite.reload();
+    await seventh.waitFor({state:'visible'});
+    assert.equal(await invite.evaluate(() => history.length), depth);
+    await invite.evaluate(() => sessionStorage.setItem('answered','10'));
+    await invite.reload();
+    await invite.locator('#matchFinish:enabled').waitFor({state:'visible'});
+    assert.equal(await resume.isVisible(), false);
+    assert.equal(await invite.evaluate(() => testCalls.some(c => c.name === 'kafa_story_finish')), false);
+    await invite.close();
+    console.log('PASS invitation resume across pages, reload and explicit finish');
     assert.deepEqual(errors, []);
     console.log(
       'PASS',
