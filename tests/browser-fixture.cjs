@@ -121,6 +121,8 @@ function installFixture() {
                 ],
               });
           }
+          if (name === 'kafa_get_invite' && window.testInvite)
+            return ok(window.testInvite);
           if (name === 'kafa_story_finish')
             return ok({ status: 'completed', same_count: 8, insights: {} });
           return ok([]);

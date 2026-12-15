@@ -1028,7 +1028,7 @@ function updateQuickRoundUI(rows,today){updateDailyEdition(today);
  me('quickRoundProfile').hidden=g.done<FIRST_PORTRAIT_MIN;me('quickRoundProfile').textContent=g.done===FIRST_PORTRAIT_MIN?'İlk kartımı gör →':'Pusulamı gör';me('quickRoundMatch').hidden=g.done<10;
 }
 function startQuickRound({fresh=false,scroll=true}={}){
- const wasShared=period==='shared';if(fresh||period!=='quick'||active!=='all')quickRound=fresh?null:readQuickRound(roundOwner,publicationDay(),'all');
+ leaveInviteEntry();const wasShared=period==='shared';if(fresh||period!=='quick'||active!=='all')quickRound=fresh?null:readQuickRound(roundOwner,publicationDay(),'all');
  period='quick';sharedStoryId=null;active='all';feedPage=0;
  document.querySelectorAll('[data-period]').forEach(x=>{const on=x.dataset.period==='quick';x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on));});
  document.querySelectorAll('.filter').forEach(x=>{const on=x.dataset.filter==='all';x.classList.toggle('active',on);x.setAttribute('aria-pressed',String(on));});
@@ -1248,7 +1248,7 @@ function updateMatchUI(){
  me('matchFinish').disabled=!matchReady||matchBusy||!ownVotesReady||!pending||!matchToken||matchAnswered()<10;
  const finishLabel=matchBusy&&pending?'Sonuç hazırlanıyor…':'Ne kadar kafadengiyiz? →';me('matchFinish').textContent=finishLabel;me('matchFeedFinish').textContent=finishLabel;
  const done=matchAnswered();me('matchPanelMeter').value=done;me('matchFeedMeter').value=done;me('matchFeedFinish').disabled=me('matchFinish').disabled||!pending;const progressLabel=done+' / 10 ortak ikilem';if(me('matchFeedProgress').textContent!==progressLabel)me('matchFeedProgress').textContent=progressLabel;me('matchFeedHint').textContent=done===10?'İkinizin cevapları hazır!':(10-done)+' ikilem kaldı.';me('matchExit').hidden=!matchReady||!matchToken||pending||matchInvite?.status==='completed';
- if(pending){me('matchQuestions').hidden=done===10;const panelLabel=done===10?'10 / 10 · İkinizin cevapları hazır!':done+' / 10 ortak soru cevaplandı';if(me('matchProgress').textContent!==panelLabel)me('matchProgress').textContent=panelLabel;me('matchStatus').textContent='Bir arkadaşın sana meydan okudu! Aynı 10 ikilemi cevapla, kaçında aynı düşündüğünüzü görün.';}
+ if(pending){me('matchQuestions').hidden=done===10;me('matchQuestions').textContent=done?'Kaldığın yerden devam et · '+(10-done)+' ikilem →':'Meydan okumaya başla →';const panelLabel=done===10?'10 / 10 · İkinizin cevapları hazır!':done+' / 10 ortak soru cevaplandı';if(me('matchProgress').textContent!==panelLabel)me('matchProgress').textContent=panelLabel;me('matchStatus').textContent='Bir arkadaşın sana meydan okudu! Aynı 10 ikilemi cevapla, kaçında aynı düşündüğünüzü görün.';}
  else if(matchReady&&!matchToken){me('matchStatus').textContent=myAnswerCount()<10?myAnswerCount()+' / 10 cevap · '+(10-myAnswerCount())+' ikilem daha, sonra arkadaşına meydan okuyabilirsin.':'10 cevabın hazır. Şimdi bir arkadaşına meydan oku!';}
 }
 const matchThemes={people:'İnsan ilişkileri',fairness:'İş ve para',daily:'Günlük yaşam'};
@@ -1535,7 +1535,7 @@ async function initMatch(){
  const epoch=matchEpoch;
  try{
  await refreshMatchHistory();if(epoch!==matchEpoch)return;matchReady=true;
- if(matchToken){const result=await matchRPC('kafa_get_invite',{p_id:matchToken});if(epoch!==matchEpoch)return;matchInvite=result;if(currentScreen==='matchPanel')openScreen('matchPanel',{historyEntry:false,scroll:false});if(result.status==='completed'){me('matchStatus').textContent='Uyum sonucunuz hazır.';const story=await matchRPC('kafa_story_result',{p_id:matchToken});if(epoch!==matchEpoch)return;if(story.status==='completed')showMatchResult(story);}else if(result.status==='unavailable'){me('matchStatus').textContent='Bu davet kullanılmış, süresi dolmuş veya kaldırılmış olabilir.';}else if(result.owner){me('matchStatus').textContent='Bu senin davetin. Arkadaşının cevabını bekliyoruz.';showMatchLink(matchToken);} }
+ if(matchToken){const result=await matchRPC('kafa_get_invite',{p_id:matchToken});if(epoch!==matchEpoch)return;matchInvite=result;if(isInviteEntry()&&currentScreen==='matchPanel'&&ownVotesReady&&result.status==='pending'&&!result.owner&&matchAnswered()<10)openInviteRound();if(currentScreen==='matchPanel')openScreen('matchPanel',{historyEntry:false,scroll:false});if(result.status==='completed'){me('matchStatus').textContent='Uyum sonucunuz hazır.';const story=await matchRPC('kafa_story_result',{p_id:matchToken});if(epoch!==matchEpoch)return;if(story.status==='completed')showMatchResult(story);}else if(result.status==='unavailable'){me('matchStatus').textContent='Bu davet kullanılmış, süresi dolmuş veya kaldırılmış olabilir.';}else if(result.owner){me('matchStatus').textContent='Bu senin davetin. Arkadaşının cevabını bekliyoruz.';showMatchLink(matchToken);} }
  updateMatchUI();
  }catch(e){if(epoch!==matchEpoch)return;matchReady=false;me('matchStatus').textContent=matchError(e);updateMatchUI();const retry=document.createElement('button');retry.type='button';retry.className='match-secondary';retry.textContent='Tekrar dene';retry.onclick=()=>void initMatch();me('matchStatus').append(' ',retry);}
 }
@@ -1549,7 +1549,16 @@ me('matchCopyMessage').onclick=copyMatchMessage;
 function whatsAppShareURL(message,url){return 'https://wa.me/?text='+encodeURIComponent(message+'\n'+url);}
 me('matchWhatsApp').onclick=()=>{const id=matchShareId;if(!matchIdValid(id)||me('matchLinkArea').hidden)return;window.open(whatsAppShareURL(matchInviteMessage,matchURL(id)),'_blank','noopener,noreferrer');};
 me('matchSend').onclick=async()=>{const url=me('matchLink').value;if(!url)return;try{if(navigator.share)await navigator.share({title:'Kafadengi · Karşılaştır',text:matchInviteMessage,url});else await copyMatchMessage();}catch(e){if(e.name!=='AbortError')await copyMatchMessage();}};
-me('matchQuestions').onclick=()=>{if(!matchInvite||matchInvite.owner)return;feed.dispatchEvent(new Event('quick-invite-start'));period='invite';feedPage=0;active='all';document.querySelectorAll('[data-period]').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});document.querySelectorAll('.filter').forEach(x=>{const selected=x.dataset.filter==='all';x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected));});openScreen('feedPanel');render();me('feedHeading').scrollIntoView({block:'start'});};
+function isInviteEntry(){
+ const params=new URLSearchParams(location.hash.slice(1));
+ return !!matchToken&&history.state?.inviteRound===true&&params.get('uyum')===matchToken&&params.get('view')==='feedPanel';
+}
+function leaveInviteEntry(){if(isInviteEntry())history.replaceState(null,'',location.href);}
+me('matchQuestions').onclick=openInviteRound;
+function openInviteRound(){
+ if(!matchReady||!ownVotesReady||matchInvite?.status!=='pending'||matchInvite.owner||matchAnswered()>=10)return;
+ const next=cases.filter(c=>matchInvite.question_ids.includes(c.id)).findIndex(c=>!hasAnswer(c.id));
+ feed.dispatchEvent(new Event('quick-invite-start'));period='invite';feedPage=Math.floor(Math.max(0,next)/PAGE_SIZE);active='all';document.querySelectorAll('[data-period]').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});document.querySelectorAll('.filter').forEach(x=>{const selected=x.dataset.filter==='all';x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected));});openScreen('feedPanel');render();me('feedHeading').scrollIntoView({block:'start'});};
 function startOwnMatch(){if(matchBusy)return;matchToken=null;resetMatchUI();history.replaceState(null,'','#matchPanel');openScreen('matchPanel',{historyEntry:false});render();void initMatch();}
 me('matchExit').onclick=startOwnMatch;
 me('matchBack').onclick=()=>openScreen('matchPanel');
@@ -1739,7 +1748,7 @@ function openScreen(id,{historyEntry=true,scroll=true,focus=historyEntry}={}){
  for(const key of screenIds)me(key).hidden=key!==id;
  me('homeHero').hidden=id!=='feedPanel';if(id!=='feedPanel'){toggleHomeHow(false);feed.dispatchEvent(new Event('quick-screen-exit'));}
  document.querySelectorAll('[data-screen]').forEach(a=>{if(a.dataset.screen===id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
- if(historyEntry){const hash=matchToken?'uyum='+matchToken+'&view='+id:id;if(location.hash!=='#'+hash)history.pushState(null,'','#'+hash);}
+ if(historyEntry){const hash=matchToken?'uyum='+matchToken+'&view='+id:id;if(location.hash!=='#'+hash)history.pushState(id==='feedPanel'&&period==='invite'?{inviteRound:true}:null,'','#'+hash);}
  if(scroll)window.scrollTo({top:0,behavior:'auto'});
  if(focus&&changed)focusScreen(id);
  if(id==='profilePanel'&&currentPortrait)preparePortraitShare(currentPortrait,true);
@@ -1749,7 +1758,11 @@ function openScreen(id,{historyEntry=true,scroll=true,focus=historyEntry}={}){
 }
 function publishedStory(rows,id,today){return rows.find(c=>c.id===id&&c.publishedAt&&c.publishedAt<=today)||null;}
 function goToStory(id){if(!publishedStory(cases,id,publicationDay()))return false;period='shared';sharedStoryId=id;active='all';feedPage=0;document.querySelectorAll('[data-period]').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});document.querySelectorAll('.filter').forEach(x=>{const selected=x.dataset.filter==='all';x.classList.toggle('active',selected);x.setAttribute('aria-pressed',String(selected));});openScreen('feedPanel',{historyEntry:false,scroll:true});render();feed.dispatchEvent(new Event('quick-story-requested'));return true;}
-function routeScreen(){const hash=location.hash.slice(1);const question=hash.match(/^ikilem-(\d+)$/);if(question&&goToStory(Number(question[1])))return;if(period==='shared'){period='quick';sharedStoryId=null;active='all';feedPage=0;render();}const params=new URLSearchParams(hash);const v=params.get('view');const dest=screenIds.includes(v)?v:params.has('uyum')?'matchPanel':screenIds.includes(hash)?hash:['feed','filters','periods'].includes(hash)?'feedPanel':'feedPanel';openScreen(dest,{historyEntry:false,scroll:false});}
+function routeScreen(){const hash=location.hash.slice(1);const question=hash.match(/^ikilem-(\d+)$/);if(question&&goToStory(Number(question[1])))return;if(period==='shared'){period='quick';sharedStoryId=null;active='all';feedPage=0;render();}const params=new URLSearchParams(hash);const v=params.get('view');if(isInviteEntry()){
+ if(matchReady&&ownVotesReady&&matchInvite?.status==='pending'&&!matchInvite.owner&&matchAnswered()<10)openInviteRound();
+ else openScreen('matchPanel',{historyEntry:false,scroll:false});
+ return;
+}const dest=screenIds.includes(v)?v:params.has('uyum')?'matchPanel':screenIds.includes(hash)?hash:['feed','filters','periods'].includes(hash)?'feedPanel':'feedPanel';openScreen(dest,{historyEntry:false,scroll:false});}
 document.querySelectorAll('[data-screen]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();if(a.dataset.screen==='feedPanel'&&period==='shared'){startQuickRound({scroll:false});return;}openScreen(a.dataset.screen);}));
 document.querySelectorAll('a[href="#feed"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openScreen('feedPanel');me('feedHeading').scrollIntoView({block:'start'});}));
 me('homeProgressOpen').onclick=()=>openScreen('profilePanel');
@@ -1874,7 +1887,7 @@ function dilemmaSocialPanel(el,c){
 async function share(c,choice=null){const url=dilemmaShareURL(c);const txt=dilemmaSocialText(c,false,choice);try{if(navigator.share){await navigator.share({title:'Kafadengi · İkilem',text:txt,url});void recordUsage('story_share');}else if(navigator.clipboard){await navigator.clipboard.writeText(txt+' '+url);void recordUsage('story_share');showToast('İkilem bağlantısı kopyalandı.');}else showToast('Bu cihaz paylaşımı desteklemiyor.');}catch(e){if(e.name!=='AbortError')showToast('Paylaşım açılamadı.');}}
 let toastTimer;function showToast(t){const el=document.getElementById('toast');clearTimeout(toastTimer);el.textContent=t;el.classList.add('on');toastTimer=setTimeout(()=>el.classList.remove('on'),8000)}
 document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{if(period==='shared')startQuickRound({scroll:false});document.querySelectorAll('.filter').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});active=b.dataset.filter;feedPage=0;render()}));
-document.querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.period==='quick'){startQuickRound({scroll:false});return;}const fromShared=period==='shared';period=b.dataset.period;sharedStoryId=null;feedPage=0;if(fromShared)openScreen('feedPanel',{scroll:false});document.querySelectorAll('[data-period]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});render();}));function moveFeedPage(n){feedPage+=n;render();document.getElementById('feedHeading').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}document.getElementById('prevPage').onclick=()=>moveFeedPage(-1);document.getElementById('nextPage').onclick=()=>moveFeedPage(1);
+document.querySelectorAll('[data-period]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.period==='quick'){startQuickRound({scroll:false});return;}leaveInviteEntry();const fromShared=period==='shared';period=b.dataset.period;sharedStoryId=null;feedPage=0;if(fromShared)openScreen('feedPanel',{scroll:false});document.querySelectorAll('[data-period]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});render();}));function moveFeedPage(n){feedPage+=n;render();document.getElementById('feedHeading').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}document.getElementById('prevPage').onclick=()=>moveFeedPage(-1);document.getElementById('nextPage').onclick=()=>moveFeedPage(1);
 
 let storyHistoryGeneration=0;
 
