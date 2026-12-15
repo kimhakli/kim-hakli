@@ -190,6 +190,25 @@ const { mock } = require('./browser-fixture.cjs');
     await page.locator('#groupCardPreview').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#matrix tbody tr').count(), 3);
     console.log('PASS group invitation, result and PNG');
+    const groupState = await page.evaluate(async () => {
+      const previous = db.rpc;
+      let release;
+      db.rpc = () => new Promise(resolve => { release = resolve; });
+      const pending = $('refresh').onclick();
+      await Promise.resolve();
+      if (!release) throw Error('Group refresh did not reach the fixture');
+      const oldResult = current;
+      window.testSignOut();
+      release({data: oldResult, error: null});
+      await pending;
+      db.rpc = previous;
+      return [location.hash, $('nickname').value, $('consent').checked, $('adult').checked,
+        $('choices').childElementCount, $('resultName').textContent, $('score').textContent,
+        $('matrix').childElementCount, $('personal').childElementCount, $('groupCardPreview').hasAttribute('src'),
+        $('result').hidden, $('status').querySelector('button')?.textContent];
+    });
+    assert.deepEqual(groupState, ['', '', false, false, 0, '', '', 0, 0, false, true, 'Yenile']);
+    console.log('PASS delayed group refresh after sign-out');
     await page.goto(origin + '/');
     await page.waitForFunction(() => typeof ownVotesReady !== 'undefined' && ownVotesReady);
     await page.evaluate(() => {
@@ -219,6 +238,22 @@ const { mock } = require('./browser-fixture.cjs');
       (await page.locator('#matchResult .match-readable').innerText()).includes('8 aynı, 2 farklı'),
     );
     console.log('PASS match 9/10 gate and result');
+    const stale = await page.evaluate(async () => {
+      matchHistoryRows = [{id: matchToken, status: 'completed', same_count: 8, created_at: new Date().toISOString()}];
+      renderMatchHistory();
+      let release;
+      const previous = matchRPC;
+      matchRPC = () => new Promise(resolve => { release = resolve; });
+      const pending = document.querySelector('#matchHistoryList button').onclick();
+      window.testSignOut();
+      release({status: 'completed', same_count: 8, insights: {}});
+      await pending;
+      matchRPC = previous;
+      const result = document.getElementById('matchResult');
+      return [result.hidden, result.childElementCount, document.getElementById('matchHistoryList').childElementCount];
+    });
+    assert.deepEqual(stale, [true, 0, 0]);
+    console.log('PASS late friend history result after sign-out');
     await context.close();
   } finally {
     await browser.close();
