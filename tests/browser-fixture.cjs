@@ -35,7 +35,11 @@ function installFixture() {
             window.testResetTargets.push(options.redirectTo);
             return ok({});
           },
-          getUser: () => ok({ user: window.testExpired ? null : session.user }),
+          async getUser() {
+            const userAtRequest = window.testExpired ? null : session.user;
+            await window.testGetUserGate;
+            return ok({ user: userAtRequest });
+          },
           async updateUser({ password }) {
             if (!password) throw Error('Missing synthetic password');
             if (++window.testPasswordAttempts === 1) return { error: { code: 'weak_password' } };
