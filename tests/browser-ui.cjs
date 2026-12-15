@@ -401,7 +401,15 @@ async function exercise(engine, width) {
     await submit.click();
     await status.getByText('Bu türde açık bir başvurun zaten var.').waitFor();
     assert.equal(await page.evaluate(() => testPrivacyRows.length), 2);
-    await page.evaluate(() => window.testSignOut());
+    const cleared = await page.evaluate(() => {
+      if (!currentPortrait || !portraitExports.size || !myAnswerCount()) throw Error('Missing private fixture');
+      window.testSignOut();
+      const preview = document.getElementById('portraitPreview');
+      return [myAnswerCount(), currentPortrait, portraitExports.size, preview.hasAttribute('src'),
+        preview.alt, roundOwner, ownVotesReady, document.querySelectorAll('.historical-peer').length];
+    });
+    assert.deepEqual(cleared, [0, null, 0, false, '', null, false, 0]);
+    console.log('PASS remote sign-out clears votes, portrait, image metadata and export cache');
     assert.equal(await kind.inputValue(), 'access');
     assert.equal(await page.locator('#privacyList li').count(), 0);
     console.log('PASS deletion request cancel, error, retry, lock, duplicate and session reset');
