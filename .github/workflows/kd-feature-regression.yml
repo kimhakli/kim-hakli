@@ -28,7 +28,7 @@ jobs:
           node <<'JS'
           const fs=require('node:fs'),assert=require('node:assert/strict');
           const h=fs.readFileSync('index.html','utf8');
-          for(const token of ['const historicalPeers=','const additionalPeers=','function peerCollection(','function peerArtHTML(','function portraitExportModel(','id="portraitIncludePeer"','TARİHTEN KAFADENGİN','me(\'portraitDetails\').open=true;','id="matchCreate"','id="matchFinish"','data-story-poster','quick-current','quick-exiting'])assert.ok(h.includes(token),token);
+          for(const token of ['const historicalPeers=','const additionalPeers=','function peerCollection(','function peerArtHTML(','function portraitExportModel(','id="portraitIncludePeer"','TARİHTEN KAFADENGİN','id="portraitPeerSummary"','id="portraitDetails"','id="matchCreate"','id="matchFinish"','data-story-poster','quick-current','quick-exiting'])assert.ok(h.includes(token),token);
           assert.ok(fs.existsSync('grup.html'),'Group page');
           console.log('Feature presence checks passed');
           JS
