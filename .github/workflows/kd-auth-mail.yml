@@ -1,0 +1,35 @@
+name: Isolated account recovery
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['tests/auth-mail.cjs', '.github/workflows/kd-auth-mail.yml']
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Install isolated test dependencies
+        run: |
+          npm install --no-save playwright@1.66.0 supabase@3.6.0
+          npx playwright install --with-deps chromium
+          curl --fail --silent --show-error --location 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2' -o auth-client.js
+      - name: Start disposable Auth and Mailpit
+        run: |
+          mkdir -p "$RUNNER_TEMP/kd-auth"
+          cli="$PWD/node_modules/.bin/supabase"
+          cd "$RUNNER_TEMP/kd-auth"
+          "$cli" init
+          sed -i 's/"enable_anonymous_sign_ins": false/"enable_anonymous_sign_ins": true/' supabase/config.jsonc
+          "$cli" start -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor > /dev/null
+          "$cli" status -o env | grep '^ANON_KEY=' | tr -d '"' >> "$GITHUB_ENV"
+      - name: Check email, recovery and sign-in
+        run: node tests/auth-mail.cjs
