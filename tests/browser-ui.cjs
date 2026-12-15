@@ -312,6 +312,9 @@ async function exercise(engine, width) {
         }});
         downloadPortraitCard = e => calls.push(['download', e === portraitExports.get('post')]);
         await shareInstagramFormat('story');
+        if (portraitShareCache !== portraitExports.get('story') ||
+            document.getElementById('portraitPreview').src !== portraitShareCache.url)
+          throw Error('Story preview and download must match the shared file');
         mode = 'cancel';
         await shareInstagramFormat('post');
         mode = 'unsupported';
@@ -474,7 +477,33 @@ async function exercise(engine, width) {
     await page.locator('#portraitPreview').waitFor({ state: 'visible' });
     await page.locator('#portraitPreview').evaluate((img) => img.decode());
     assert.equal(await page.evaluate(() => testVotes.length), 5);
-    console.log('PASS five taps, reload after two, Pusula reveal');
+    const format = page.locator('#portraitFormat');
+    assert.equal(await format.isVisible(), true);
+    assert.equal(await page.locator('#copyPortraitCaption').isVisible(), true);
+    for (const [value, height] of [['story', 1920], ['post', 1350]]) {
+      await format.selectOption(value);
+      await page.waitForFunction(expected => {
+        const image = document.getElementById('portraitPreview');
+        return image.complete && image.naturalWidth === 1080 && image.naturalHeight === expected &&
+          portraitShareCache?.url === image.src;
+      }, height);
+    }
+    const caption = await page.evaluate(async () => {
+      const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+      try {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+        await document.getElementById('copyPortraitCaption').onclick();
+        const text = document.getElementById('storyLinkStatus').textContent;
+        return [text.includes(currentPortrait.title), text.includes(currentPortrait.quote),
+          text.endsWith(publicShareURL()), !text.includes(roundOwner)];
+      } finally {
+        if (original) Object.defineProperty(navigator, 'clipboard', original);
+        else delete navigator.clipboard;
+      }
+    });
+    assert.deepEqual(caption, [true, true, true, true]);
+    await verify('first card format and caption fallback');
+    console.log('PASS five taps, reload after two, Pusula reveal, both PNG previews and caption fallback');
     await checkRecovery(page, verify);
     assert.deepEqual(errors, []);
     console.log(
