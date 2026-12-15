@@ -1908,7 +1908,12 @@ am.addEventListener('cancel',exitAccountForm);
 am.addEventListener('close',()=>{if(!am.open)exitAccountForm();});
 function showRecovery(userId){if(!userId)return;clearAccountInputs();recoveryOwner=userId;recoveryAttempt++;recoveryMode=true;me('accountSetPassword').hidden=true;am.showModal();me('accountFields').hidden=true;me('accountLogout').hidden=true;me('accountRecovery').hidden=false;me('accountStatus').textContent='Hesabın için yeni bir şifre belirle.';ams.textContent='';}
 function accountError(e){const code=e?.code||'';if(code==='over_email_send_rate_limit'||code==='over_request_rate_limit')return 'Çok fazla istek gönderildi. Bir süre sonra tekrar dene.';if(code==='email_not_confirmed')return 'E-posta doğrulama bağlantını kontrol et.';if(code==='invalid_credentials')return 'E-posta veya şifre doğru değil.';if(code==='weak_password')return 'Daha güçlü bir şifre seç.';return 'İşlem tamamlanamadı. Tekrar deneyebilirsin.';}
-async function accountUI(){const {data}=await db.auth.getSession();const u=data.session?.user;const member=!!u&&!u.is_anonymous;accountIsMember=member;accountMemberId=member?u.id:null;syncSavePrompt();me('accountOpen').textContent=member?'Hesabım':'Giriş / Üyelik';if(recoveryMode)return;const verified=member&&!!u.email_confirmed_at;me('accountSetPassword').hidden=!verified;if(verified&&(pendingSignup()===u.id||(!initialLinkHandled&&betaLinkType==='email_change'))){initialLinkHandled=true;showRecovery(u.id);return;}me('accountRecovery').hidden=true;me('accountFields').hidden=member;me('accountLogout').hidden=!member;me('accountStatus').textContent=member?(u.email||'Üye hesabı')+(u.email_confirmed_at?' · E-posta doğrulandı':' · E-posta doğrulaması bekleniyor'):'Üye olmadan oy verebilirsin. Ücretsiz üyelikle mevcut misafir hesabını ve cevaplarını koruyabilirsin. Beta sürecinde e-postanı doğrulaman, farklı cihazdan ve ileride yeni site adresinden devam edebilmen için önemli.';}
+let accountViewVersion=0;
+async function accountUI(){
+ const version=++accountViewVersion;
+ const {data}=await db.auth.getSession();
+ if(version!==accountViewVersion)return;
+ const u=data.session?.user;const member=!!u&&!u.is_anonymous;accountIsMember=member;accountMemberId=member?u.id:null;syncSavePrompt();me('accountOpen').textContent=member?'Hesabım':'Giriş / Üyelik';if(recoveryMode)return;const verified=member&&!!u.email_confirmed_at;me('accountSetPassword').hidden=!verified;if(verified&&(pendingSignup()===u.id||(!initialLinkHandled&&betaLinkType==='email_change'))){initialLinkHandled=true;showRecovery(u.id);return;}me('accountRecovery').hidden=true;me('accountFields').hidden=member;me('accountLogout').hidden=!member;me('accountStatus').textContent=member?(u.email||'Üye hesabı')+(u.email_confirmed_at?' · E-posta doğrulandı':' · E-posta doğrulaması bekleniyor'):'Üye olmadan oy verebilirsin. Ücretsiz üyelikle mevcut misafir hesabını ve cevaplarını koruyabilirsin. Beta sürecinde e-postanı doğrulaman, farklı cihazdan ve ileride yeni site adresinden devam edebilmen için önemli.';}
 document.getElementById('accountOpen').onclick=()=>{am.showModal();ams.textContent='';accountUI();};
 document.getElementById('accountClose').onclick=()=>{exitAccountForm();am.close();};me('profileSaveAccount').onclick=()=>me('accountOpen').click();me('accountSetPassword').onclick=()=>showRecovery(accountMemberId);
 me('accountForgot').onclick=async()=>{const email=me('accountEmail').value.trim();if(!email||!me('accountEmail').checkValidity()){ams.textContent='Önce geçerli e-posta adresini yaz.';return;}if(accountBusy)return;accountBusy=true;me('accountForgot').disabled=true;try{const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;ams.textContent='Bu adrese kayıtlı bir hesap varsa şifre yenileme bağlantısı gönderildi.';}catch(e){ams.textContent=accountError(e);}finally{accountBusy=false;me('accountForgot').disabled=false;}};
@@ -1940,7 +1945,7 @@ me('accountSavePassword').onclick=async()=>{
   me('accountSavePassword').disabled=false;
  }
 };
-async function accountAction(register){const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;if(!email||!me('accountEmail').checkValidity()||(!register&&password.length<8)){ams.textContent=register?'Geçerli bir e-posta adresi gir.':'Geçerli e-posta ve en az 8 karakterli şifre gir.';return;}if(accountBusy||recoveryMode||ownVotesLoading||pendingVotes.size){ams.textContent='Cevap işleminin tamamlanmasını bekle.';return;}accountBusy=true;const buttons=[document.getElementById('accountRegister'),document.getElementById('accountLogin')];buttons.forEach(b=>b.disabled=true);try{if(register){const uid=await ensureAuth();const {data:sessionData,error:sessionError}=await db.auth.getUser();if(sessionError)throw sessionError;if(!sessionData.user?.is_anonymous){await accountUI();return;}const x=await db.auth.updateUser({email},{emailRedirectTo:location.origin+location.pathname});if(x.error)throw x.error;setPendingSignup(uid);me('accountPassword').value='';ams.textContent='E-postana gönderilen doğrulama bağlantısını aç. Ardından şifreni belirle. Bu sırada misafir oturumunu kapatma.';}else{if(Object.keys(votesLocal).length&&!confirm('Mevcut üye hesabına geçersen bu misafir hesabının oyları otomatik aktarılmaz. Devam edilsin mi?'))return;const x=await db.auth.signInWithPassword({email,password});if(x.error)throw x.error;clearAccountInputs();authPromise=null;resetAccountData();await loadOwnVotes();await refreshVotes();await Promise.all([initMatch(),initRegion(),initDiscovery()]);ams.textContent='Giriş başarılı.';}await accountUI();if(register)await Promise.all([initRegion(),initDiscovery()]);}catch(e){ams.textContent=accountError(e);}finally{accountBusy=false;buttons.forEach(b=>b.disabled=false);}}
+async function accountAction(register){const email=document.getElementById('accountEmail').value.trim(),password=document.getElementById('accountPassword').value;if(!email||!me('accountEmail').checkValidity()||(!register&&password.length<8)){ams.textContent=register?'Geçerli bir e-posta adresi gir.':'Geçerli e-posta ve en az 8 karakterli şifre gir.';return;}if(accountBusy||recoveryMode||ownVotesLoading||pendingVotes.size){ams.textContent='Cevap işleminin tamamlanmasını bekle.';return;}accountBusy=true;const buttons=[document.getElementById('accountRegister'),document.getElementById('accountLogin')];buttons.forEach(b=>b.disabled=true);try{if(register){const uid=await ensureAuth();const {data:sessionData,error:sessionError}=await db.auth.getUser();if(sessionError)throw sessionError;if(!sessionData.user?.is_anonymous||sessionData.user.id!==uid){await accountUI();return;}const x=await db.auth.updateUser({email},{emailRedirectTo:location.origin+location.pathname});if(x.error)throw x.error;setPendingSignup(uid);me('accountPassword').value='';ams.textContent='E-postana gönderilen doğrulama bağlantısını aç. Ardından şifreni belirle. Bu sırada misafir oturumunu kapatma.';}else{if(Object.keys(votesLocal).length&&!confirm('Mevcut üye hesabına geçersen bu misafir hesabının oyları otomatik aktarılmaz. Devam edilsin mi?'))return;const x=await db.auth.signInWithPassword({email,password});if(x.error)throw x.error;clearAccountInputs();authPromise=null;resetAccountData();await loadOwnVotes();await refreshVotes();await Promise.all([initMatch(),initRegion(),initDiscovery()]);ams.textContent='Giriş başarılı.';}await accountUI();if(register)await Promise.all([initRegion(),initDiscovery()]);}catch(e){ams.textContent=accountError(e);}finally{accountBusy=false;buttons.forEach(b=>b.disabled=false);}}
 document.getElementById('accountRegister').onclick=()=>accountAction(true);
 document.getElementById('accountLogin').onclick=()=>accountAction(false);
 function resetAccountData(){
@@ -1958,13 +1963,19 @@ function resetAccountData(){
 }
 document.getElementById('accountLogout').onclick=async()=>{
  if(ownVotesLoading||pendingVotes.size||accountBusy){ams.textContent='Cevap işleminin tamamlanmasını bekle.';return;}
- const x=await db.auth.signOut();
- if(x.error){ams.textContent=x.error.message;return;}
+ accountBusy=true;
+ me('accountLogout').disabled=true;
+ try{
+  const {error}=await db.auth.signOut();
+  if(error)throw error;
+ }catch(error){ams.textContent=accountError(error);return;}
+ finally{accountBusy=false;me('accountLogout').disabled=false;}
  await accountUI();
  ams.textContent='Çıkış yapıldı. Yeni bir misafir oturumu açılıyor.';
  void bootVotes();
 };
 db.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_OUT'||event==='SIGNED_IN'||event==='PASSWORD_RECOVERY')accountViewVersion++;
  authPromise=null;
  if(event==='SIGNED_OUT'){
   exitAccountForm();
