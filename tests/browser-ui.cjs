@@ -269,6 +269,7 @@ async function exercise(engine, width) {
     await page.goBack();
     assert.ok(await page.locator('#regionPanel').evaluate((e) => e.contains(document.activeElement)));
     await profile(page, 10);
+    assert.equal(await page.locator('#portraitQuickInvite').isVisible(), true);
     await verify('10 answers');
     await profile(page, 20);
     assert.ok((await page.locator('.peer-mini a').count()) > 0);
@@ -491,6 +492,10 @@ async function exercise(engine, width) {
     await page.locator('#portraitPeerSummary').waitFor({state:'visible'});
     assert.equal(await page.locator('#portraitDetails').evaluate(el=>el.open), false);
     assert.equal(await page.locator('#portraitIncludePeer').isChecked(), true);
+    assert.equal(await page.locator('#portraitShareOpen').isVisible(), true);
+    assert.equal(await page.locator('#portraitQuickContinue').isVisible(), true);
+    assert.equal(await page.locator('#portraitQuickInvite').isVisible(), false);
+    assert.equal(await page.evaluate(()=>document.getElementById('portraitQuickActions').compareDocumentPosition(document.getElementById('portraitPreview')) & Node.DOCUMENT_POSITION_FOLLOWING), 4);
     assert.equal(await page.evaluate(()=>document.getElementById('portraitPeerSummary').textContent.includes(historicalPeer(currentPortrait)[0])), true);
     await page.waitForFunction(()=>['story','post'].every(f=>{const e=portraitExports.get(f);return e?.ready&&e.model.peer?.name===historicalPeer(currentPortrait)[0]}));
     const format = page.locator('#portraitFormat');
