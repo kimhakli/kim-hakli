@@ -1,15 +1,23 @@
 -- Manual operator regression. The entire fixture is rolled back even on success.
--- Database only. Does not test Auth API, email delivery or token invalidation.
+-- Database only. Checks stored sessions and refresh tokens, not Auth API behavior or email delivery.
 do $test$
 declare
  a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); u uuid;
  ga uuid:=gen_random_uuid(); gb uuid:=gen_random_uuid();
+ sa uuid:=gen_random_uuid(); sb uuid:=gen_random_uuid(); fixture_session_id uuid;
+ token_a text:=gen_random_uuid()::text; token_b text:=gen_random_uuid()::text;
+ -- Explicit negative IDs keep the production sequence untouched.
+ refresh_a bigint:=-1-(hashtextextended(token_a,0) & 9223372036854775807);
+ refresh_b bigint:=-1-(hashtextextended(token_b,0) & 9223372036854775807);
  marker jsonb:=jsonb_build_object('kd_deletion_fixture',gen_random_uuid());
  request_id uuid; story integer; expected uuid[];
 begin
  begin
   insert into auth.users(id,aud,role,is_anonymous,raw_app_meta_data)
    select x,'authenticated','authenticated',true,marker from unnest(array[a,b]) x;
+  insert into auth.sessions(id,user_id) values(sa,a),(sb,b);
+  insert into auth.refresh_tokens(id,user_id,session_id,token,revoked)
+   values(refresh_a,a::text,sa,token_a,false),(refresh_b,b::text,sb,token_b,false);
   select story_id into strict story from (
    select distinct on(story_id) story_id,content from kafadengi_private.question_versions
    order by story_id,version desc
@@ -40,7 +48,10 @@ begin
    end if;
    expected:=case when phase=1 then array[a,b] else array[b] end;
    foreach u in array array[a,b] loop
+    fixture_session_id:=case when u=a then sa else sb end;
     if exists(select from auth.users where id=u)<>(u=any(expected))
+     or exists(select from auth.sessions s where s.id=fixture_session_id and s.user_id=u)<>(u=any(expected))
+     or exists(select from auth.refresh_tokens rt where rt.id in(refresh_a,refresh_b) and rt.user_id=u::text)<>(u=any(expected))
      or exists(select from public.privacy_requests where user_id=u)<>(u=any(expected))
      or exists(select from public.secure_votes where voter_id=u)<>(u=any(expected))
      or exists(select from kafadengi_private.vote_history where voter_id=u)<>(u=any(expected))
@@ -59,6 +70,8 @@ begin
   if sqlerrm<>'intentional fixture rollback' then raise; end if;
  end;
  if exists(select from auth.users where id in(a,b)) or exists(select from kafa_group_private.groups where id in(ga,gb))
+    or exists(select from auth.sessions where id in(sa,sb))
+    or exists(select from auth.refresh_tokens where id in(refresh_a,refresh_b))
  then raise exception 'rollback failed'; end if;
 end
 $test$;
