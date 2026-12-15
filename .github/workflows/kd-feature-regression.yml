@@ -1,6 +1,9 @@
 name: Feature preservation regression
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['*.html','kafadengi-*','assets/**','scripts/build-pages.cjs','scripts/release-content.mjs','tests/**','scripts/test-beta.mjs','.github/workflows/kd-feature-regression.yml']
   push:
     branches: [main]
     paths: ['*.html','kafadengi-*','assets/**','scripts/build-pages.cjs','scripts/release-content.mjs','tests/**','scripts/test-beta.mjs','.github/workflows/kd-feature-regression.yml']

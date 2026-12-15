@@ -150,7 +150,18 @@ async function checkRecovery(page, verify) {
   await page.locator('#accountSetPassword').click();
   await first.fill('sign-out-only');
   await repeat.fill('sign-out-only');
-  await page.evaluate(() => window.testSignOut());
+  await page.evaluate(() => {
+    window.testGetUserGate = new Promise((resolve) => { window.releaseTestGetUser = resolve; });
+  });
+  await save.click();
+  assert.equal(await save.isDisabled(), true);
+  await page.evaluate(() => {
+    window.testSignOut();
+    window.releaseTestGetUser();
+  });
+  await page.waitForFunction(() => !document.getElementById('accountSavePassword').disabled);
+  assert.equal(await page.evaluate(() => window.testPasswordAttempts), 2);
+  assert.equal(await message.innerText(), '');
   await page.locator('#accountEmail').waitFor();
   assert.equal(await first.inputValue(), '');
   assert.equal(await repeat.inputValue(), '');
