@@ -49,6 +49,8 @@ async function profile(page, number) {
     buildProfile();
     openScreen('profilePanel');
   }, number);
+  await page.locator('#portraitPeerSummary').waitFor({ state: 'visible' });
+  if (!(await page.locator('#portraitDetails').evaluate(el => el.open))) await page.locator('#portraitDetails summary').first().click();
   await page.locator('.historical-peer').waitFor({ state: 'visible' });
   await page.locator('#portraitPreview').waitFor({ state: 'visible' });
   await page.waitForFunction(
@@ -124,6 +126,13 @@ async function checkRecovery(page, verify) {
   assert.equal(await first.inputValue(), '');
   assert.equal(await repeat.inputValue(), '');
   assert.equal(await page.locator('#accountRecovery').isVisible(), false);
+  await page.locator('#accountMemberSettings').waitFor({state:'visible'});
+  assert.equal(await page.locator('#accountMemberEmail').innerText(), 'pilot@example.invalid');
+  assert.match(await page.locator('#accountVerification').innerText(), /E-posta doğrulandı/);
+  for(const id of ['accountThemeSettings','accountRegionSettings','accountDiscoverySettings','accountUsageSettings','accountPrivacySettings']) assert.equal(await page.locator('#'+id).isVisible(), true);
+  await page.locator('#accountPrivacySettings').click();
+  assert.equal(await page.locator('#privacyRights').evaluate(el=>el.open), true);
+  await page.locator('#accountOpen').click();
   await page.locator('#accountSetPassword').click();
   await first.fill('example-only-123');
   await repeat.fill('example-only-456');
@@ -168,6 +177,8 @@ async function checkRecovery(page, verify) {
   assert.equal(await page.locator('#accountLogout').isVisible(), false);
   assert.equal(await page.locator('#accountSetPassword').isVisible(), false);
   assert.equal(await page.locator('#accountStatus').innerText(), '');
+  assert.equal(await page.locator('#accountMemberSettings').isVisible(), false);
+  assert.equal(await page.locator('#accountMemberEmail').innerText(), '');
   await verify('signed out during recovery');
   console.log('PASS dialog dismissal, recovery cancellation and sign-out cleanup');
   console.log('PASS synthetic reset target, mismatch, expired session, rejection, retry and field clearing');
@@ -258,6 +269,7 @@ async function exercise(engine, width) {
     await page.goBack();
     assert.ok(await page.locator('#regionPanel').evaluate((e) => e.contains(document.activeElement)));
     await profile(page, 10);
+    assert.equal(await page.locator('#portraitQuickInvite').isVisible(), true);
     await verify('10 answers');
     await profile(page, 20);
     assert.ok((await page.locator('.peer-mini a').count()) > 0);
@@ -477,6 +489,15 @@ async function exercise(engine, width) {
     await page.locator('#portraitPreview').waitFor({ state: 'visible' });
     await page.locator('#portraitPreview').evaluate((img) => img.decode());
     assert.equal(await page.evaluate(() => testVotes.length), 5);
+    await page.locator('#portraitPeerSummary').waitFor({state:'visible'});
+    assert.equal(await page.locator('#portraitDetails').evaluate(el=>el.open), false);
+    assert.equal(await page.locator('#portraitIncludePeer').isChecked(), true);
+    assert.equal(await page.locator('#portraitShareOpen').isVisible(), true);
+    assert.equal(await page.locator('#portraitQuickContinue').isVisible(), true);
+    assert.equal(await page.locator('#portraitQuickInvite').isVisible(), false);
+    assert.equal(await page.evaluate(()=>document.getElementById('portraitQuickActions').compareDocumentPosition(document.getElementById('portraitPreview')) & Node.DOCUMENT_POSITION_FOLLOWING), 4);
+    assert.equal(await page.evaluate(()=>document.getElementById('portraitPeerSummary').textContent.includes(historicalPeer(currentPortrait)[0])), true);
+    await page.waitForFunction(()=>['story','post'].every(f=>{const e=portraitExports.get(f);return e?.ready&&e.model.peer?.name===historicalPeer(currentPortrait)[0]}));
     const format = page.locator('#portraitFormat');
     assert.equal(await format.isVisible(), true);
     assert.equal(await page.locator('#copyPortraitCaption').isVisible(), true);
