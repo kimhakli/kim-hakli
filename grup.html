@@ -17,9 +17,9 @@ const valid=x=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 let token=location.hash.slice(1),current=null,busy=false,answers=[],step=0,sessionId=null,createId=null,cardBlob=null,cardUrl=null,cardVersion=0,sessionChanged=false;
 function hideAll(){['start','join','identity','quiz','result'].forEach(x=>show(x,false));}
 function text(id,s){$(id).textContent=s;}
-async function rpc(action,args={}){const {data:s,error:e}=await db.auth.getSession();if(sessionChanged||e||!s.session||s.session.user.id!==sessionId)throw Error('Session changed');const {data,error}=await db.rpc('kafa_group_v1',{p_action:action,...args});if(error)throw error;if(sessionChanged)throw Error('Session changed');return data;}
+async function rpc(action,args={}){const {data:s,error:e}=await db.auth.getSession();if(sessionChanged||e||!s.session||s.session.user.id!==sessionId)throw Error('Session changed');const {data,error}=await db.rpc('kafa_group_v1',{p_action:action,...args});if(sessionChanged)throw Error('Session changed');if(error)throw error;return data;}
 function msg(e){const s=String(e?.message||'');return /Nickname taken/.test(s)?'Bu takma ad kullanılıyor. Başka bir ad seç.':/Group full/.test(s)?'Bu grup dolu.':/limit/i.test(s)?'Grup sınırına ulaştın.':/Session changed/.test(s)?'Oturum değişti. Sayfayı yenile.':'İşlem tamamlanamadı. Tekrar dene.';}
-async function guard(fn){if(busy)return;busy=true;try{await fn();}catch(e){say(msg(e));}finally{busy=false;}}
+async function guard(fn){if(busy)return;busy=true;try{await fn();}catch(e){if(!sessionChanged)say(msg(e));}finally{busy=false;}}
 function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;}
 function drawQuestion(){const q=QUESTIONS[step];text('progressText',(step+1)+' / 10 ikilem');$('progress').value=answers.filter(x=>x!==undefined).length;text('question',q.title);text('story',q.story);$('choices').replaceChildren();[q.a,q.b,'İkisi de haksız','Eksik bilgi var'].forEach((v,i)=>{const b=button((i<2?['A · ','B · '][i]:'')+v,()=>{if(busy)return;answers[step]=i;drawQuestion();$('next').focus();});b.setAttribute('aria-pressed',String(answers[step]===i));$('choices').append(b);});$('prev').disabled=step===0;$('next').disabled=answers[step]===undefined;text('next',step===9?'Cevaplarımı tamamla →':'Devam →');}
 function url(){return location.origin+location.pathname+'#'+token;}
@@ -29,10 +29,36 @@ $('editIdentity').onclick=()=>{if(busy)return;hideAll();show(token?'join':'start
 $('prev').onclick=()=>{if(busy||step===0)return;step--;drawQuestion();$('question').focus();};
 $('next').onclick=()=>guard(async()=>{if(answers[step]===undefined)return;if(step<9){step++;drawQuestion();$('question').focus();return;}$('next').disabled=true;$('prev').disabled=true;try{const args={p_nickname:$('nickname').value.trim(),p_answers:answers};if(token)args.p_id=token;else{args.p_id=createId;args.p_label=$('groupName').value.trim();}render(await rpc(token?'join':'create',args));}catch(e){if(/Nickname taken/.test(String(e.message))){show('quiz',false);show('identity');if(token)show('join');else show('start');}throw e;}finally{$('next').disabled=answers[step]===undefined;$('prev').disabled=step===0;}});
 $('share').onclick=()=>{const message='Tayfamız ne kadar kafa dengi? 😄 10 ikilemi cevapla, birlikte görelim! '+url();window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');};
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(url());say('Davet bağlantısı kopyalandı.');}catch(e){say('Adres çubuğundaki bağlantıyı kopyalayabilirsin.');}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(url());if(!sessionChanged)say('Davet bağlantısı kopyalandı.');}catch(e){if(!sessionChanged)say('Adres çubuğundaki bağlantıyı kopyalayabilirsin.');}};
 $('refresh').onclick=()=>guard(async()=>render(await rpc('get',{p_id:token})));
 $('leave').onclick=()=>guard(async()=>{if(!confirm(current.owner?'Grubu ve herkesin grup cevaplarını silmek istiyor musun?':'Gruptan ayrılıp grup cevaplarını silmek istiyor musun?'))return;await rpc('leave',{p_id:token});location.replace('./grup.html');});
-async function init(){if(!db)throw Error('Network');let {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){const r=await db.auth.signInAnonymously();if(r.error)throw r.error;data=r.data;}sessionId=data.session.user.id;db.auth.onAuthStateChange((event,session)=>{if(session?.user.id===sessionId||event==='INITIAL_SESSION'&&!session)return;sessionChanged=true;current=null;answers=[];hideAll();clearCard();$('matrix').replaceChildren();$('personal').replaceChildren();$('nickname').value='';$('groupName').value='';say('Oturum değişti. Sayfayı yenile.');});if(token){if(!valid(token)){token='';history.replaceState(null,'',location.pathname);say('Davet bağlantısı geçersiz.');}else{render(await rpc('get',{p_id:token}));return;}}const groups=await rpc('list');show('start');show('identity');say('Grubunu oluştur veya mevcut grubuna dön.');if(groups.length){const list=$('groups');const h=document.createElement('h3');h.textContent='Gruplarım';list.append(h);groups.forEach(g=>list.append(button(g.label+' →',()=>{location.href='./grup.html#'+g.id;location.reload();})));}}
+function clearGroupSession(){
+ sessionChanged=true;
+ current=null;
+ answers=[];
+ step=0;
+ createId=null;
+ token='';
+ history.replaceState(null,'',location.pathname);
+ hideAll();
+ clearCard();
+ for(const id of ['groups','choices','matrix','personal','joinTitle','resultName','count','score','waiting','expiry']){
+  $(id).replaceChildren();
+ }
+ $('progress').value=0;
+ $('nickname').value='';
+ $('groupName').value='';
+ $('consent').checked=false;
+ $('adult').checked=false;
+ $('share').disabled=true;
+ $('copy').disabled=true;
+ say('Oturum değişti. Sayfayı yenile.');
+ $('status').append(button('Yenile',()=>location.reload()));
+}
+async function init(){if(!db)throw Error('Network');let {data,error}=await db.auth.getSession();if(error)throw error;if(!data.session){const r=await db.auth.signInAnonymously();if(r.error)throw r.error;data=r.data;}sessionId=data.session.user.id;db.auth.onAuthStateChange((event,session)=>{
+ if(session?.user.id===sessionId||event==='INITIAL_SESSION'&&!session)return;
+ clearGroupSession();
+});if(token){if(!valid(token)){token='';history.replaceState(null,'',location.pathname);say('Davet bağlantısı geçersiz.');}else{render(await rpc('get',{p_id:token}));return;}}const groups=await rpc('list');show('start');show('identity');say('Grubunu oluştur veya mevcut grubuna dön.');if(groups.length){const list=$('groups');const h=document.createElement('h3');h.textContent='Gruplarım';list.append(h);groups.forEach(g=>list.append(button(g.label+' →',()=>{location.href='./grup.html#'+g.id;location.reload();})));}}
 function clearCard(){cardVersion++;if(cardUrl)URL.revokeObjectURL(cardUrl);cardUrl=null;cardBlob=null;$('groupCardPreview').hidden=true;$('groupCardPreview').removeAttribute('src');$('groupCardShare').disabled=true;$('groupCardDownload').disabled=true;}
 function paintGroupCard(g,data){g.fillStyle='#292038';g.fillRect(0,0,1080,1350);g.textBaseline='top';const word=(t,x,y,size,color,weight=800)=>{g.fillStyle=color;g.font=weight+' '+size+'px system-ui,sans-serif';g.fillText(t,x,y);};word('kafadengi.',68,62,64,'#FFF9F2');word('TAYFAMIZIN KARTI',68,152,32,'#D8EF83');g.fillStyle='#B9A5F6';g.beginPath();g.arc(540,458,225,0,Math.PI*2);g.fill();g.fillStyle='#FF795F';g.beginPath();g.arc(765,290,55,0,Math.PI*2);g.fill();g.fillStyle='#D8EF83';g.beginPath();g.arc(315,585,48,0,Math.PI*2);g.fill();g.textAlign='center';word('%'+data.score,540,334,153,'#292038',900);word('cevap benzerliği',540,513,34,'#292038');word('Aynı tayfa. Farklı fikirler.',540,775,55,'#FFF9F2');word(data.count+' kişi · 10 ortak ikilem',540,875,38,'#D8EF83');word('Sizin tayfa ne kadar kafa dengi?',540,1050,42,'#FFF9F2');word('kafadengi.app/grup.html',540,1130,32,'#B9A5F6');word('Eğlenceli cevap karşılaştırması',540,1250,24,'#D9C8FF',500);g.textAlign='left';}
 function prepareGroupCard(data){if(data.status!=='ready'||!Number.isFinite(Number(data.score))||data.count<3)return;const version=cardVersion,c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d');if(!g)return;paintGroupCard(g,data);c.toBlob(blob=>{if(!blob||version!==cardVersion||sessionChanged)return;cardBlob=blob;cardUrl=URL.createObjectURL(blob);$('groupCardPreview').src=cardUrl;$('groupCardPreview').hidden=false;$('groupCardShare').disabled=false;$('groupCardDownload').disabled=false;},'image/png');}
@@ -40,5 +66,5 @@ function downloadCard(){if(!cardBlob||sessionChanged)return;const u=URL.createOb
 $('groupCardDownload').onclick=downloadCard;
 $('groupCardShare').onclick=async()=>{if(!cardBlob||sessionChanged)return;try{const file=new File([cardBlob],'kafadengi-grup-karti.png',{type:'image/png'});if(navigator.canShare?.({files:[file]})&&navigator.share){await navigator.share({files:[file]});return;}}catch(e){if(e.name==='AbortError')return;}downloadCard();};
 window.addEventListener('hashchange',()=>{if(location.hash.slice(1)!==token)location.reload();});
-init().catch(e=>{say(msg(e));$('status').append(button('Tekrar dene',()=>location.reload()));});
+init().catch(e=>{if(sessionChanged)return;say(msg(e));$('status').append(button('Tekrar dene',()=>location.reload()));});
 </script></body></html>
