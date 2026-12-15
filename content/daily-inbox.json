@@ -1,85 +1,85 @@
 {
-  "date": "2026-12-13",
+  "date": "2026-12-15",
   "questions": [
     {
-      "region": "turkiye",
-      "cat": "sosyal medya",
-      "tag": "Fenomen tavsiyesi",
-      "title": "Kullanmadığın ürünü takipçilerine önerir misin?",
-      "story": "AA'nın sosyal medya akımları ve tüketim dosyasından esinlenen örnek olay: Küçük bir içerik hesabın var. Bir marka sana ücretsiz bir ürün gönderip tanıtım istiyor. Ürünü henüz denemedin ama reklam olduğunu açıkça belirtebilirsin.",
-      "a": "Önce ürünü denemeliyim; takipçilerim tavsiyeme güveniyor.",
-      "b": "Denemediğimi ve reklam olduğunu açıkça söylersem ürünü tanıtabilirim; karar takipçilerin.",
-      "sourceLabel": "Anadolu Ajansı · 12 Aralık 2026",
-      "sourceUrl": "https://www.aa.com.tr/tr/gundem/algoritmalarin-yonlendirdigi-yapay-ihtiyaclar-tuketim-cikmazina-surukluyor/4156522",
-      "traits": [
-        "trust",
-        "autonomy"
-      ],
-      "sourceType": "Gündem kaynağı · Örnek olay"
-    },
-    {
-      "region": "turkiye",
-      "cat": "arkadaşlık",
-      "tag": "Kayak tatili",
-      "title": "Arkadaşın ilk kez kayak yapıyor. Bütün günü onunla mı geçirirsin?",
-      "story": "Erciyes'te kayak sezonunun açılmasından esinlenen örnek olay: İki arkadaş kayak merkezine gittiniz. Sen deneyimlisin, arkadaşın yeni başlıyor. Başlangıç alanında yanında kalmanı istiyor; eğitmenle ders alma imkânı da var.",
-      "a": "Birlikte geldik; bugün onun öğrenmesine eşlik ederim.",
-      "b": "Ders almasını öneririm, ben de kendi seviyeme uygun pistte kayarım; molalarda buluşuruz.",
-      "sourceLabel": "Kayseri Büyükşehir Belediyesi · 8 Aralık 2026",
-      "sourceUrl": "https://kayseri.bel.tr/haberler/erciyeste-2026-2027-kayak-sezonu-basliyor333543335433356",
-      "traits": [
-        "empathy",
-        "autonomy"
-      ],
-      "sourceType": "Gündem kaynağı · Örnek olay"
-    },
-    {
-      "region": "turkiye",
+      "a": "Bu biletin masrafını aile karşıladı; destek aile bütçesine geri dönmeli.",
+      "b": "Ödemeyi bir sonraki yolculuğu için ayırsın; böylece bizden tekrar para istemek zorunda kalmaz.",
       "cat": "aile",
-      "tag": "Doğum hazırlığı",
-      "title": "Bebek bakımını öğrenmek için eşinin de kursa gelmesini ister misin?",
-      "story": "Gebe okullarına ilişkin Sağlık Bakanı açıklamasından esinlenen örnek olay: İlk bebeğinizi bekliyorsunuz. Biriniz birlikte bakım eğitimine katılmak istiyor. Diğeriniz aynı saatlerde çalışıyor ve evde eğitim materyallerinden öğrenmeyi öneriyor.",
-      "a": "Bakım ortak sorumluluğumuz; mümkünse işimizi ayarlayıp birlikte katılmalıyız.",
-      "b": "Aynı bilgiyi farklı yollarla öğrenebiliriz; ikimizin aynı saatte kursa gitmesi şart değil.",
-      "sourceLabel": "DHA · 12 Aralık 2026",
-      "sourceUrl": "https://www.dha.com.tr/gundem/bakan-memisoglu-3-yilda-3-milyondan-fazla-anne-adayina-egitim-verdik-2999689",
+      "tag": "Öğrenci ulaşımı",
+      "story": "Öğrenci ulaşım desteğinin artırılması duyurusundan esinlenen örnek olay: Üniversitedeki çocuğunun eve dönüş biletini aile bütçesinden ödedin. Bilet için sonradan yapılan destek ödemesini çocuğun bir sonraki seyahati için ayırmak istiyor.",
+      "title": "Çocuğunun yol masrafını sen karşıladın. Sonradan gelen destek kimin olsun?",
+      "region": "turkiye",
+      "sourceUrl": "https://aile.gov.tr/haberler/ogrencilere-ulasim-desteginin-ust-siniri-2027de-tek-yon-icin-3-bin-liraya-yukseliyor/",
+      "sourceType": "Gündem kaynağı · Örnek olay",
+      "sourceLabel": "Aile ve Sosyal Hizmetler Bakanlığı · 14 Aralık 2026",
       "traits": [
         "fairness",
-        "nuance"
-      ],
-      "sourceType": "Gündem kaynağı · Örnek olay"
+        "autonomy"
+      ]
     },
     {
-      "region": "dunya",
-      "cat": "aile",
-      "tag": "Yıl sonu sofrası",
-      "title": "Aile sofrasının menüsü bir kişinin değişen beslenme tercihine göre yenilensin mi?",
-      "story": "İngiltere'de yıl sonu yiyecek alışverişindeki değişim haberinden esinlenen örnek olay: Aile yemeğinde bir yakınınız artık daha hafif yemekler tercih ediyor. Geleneksel menünün tamamen değişmesini istiyor; diğerleri alıştıkları yemekleri bekliyor.",
-      "a": "Bu yıl menüyü birlikte değiştirip herkesin yiyebileceği yemekler hazırlayalım.",
-      "b": "Geleneksel yemekleri koruyup onun için de uygun seçenekler ekleyelim; herkes kendi tercihini yapabilsin.",
-      "sourceLabel": "The Guardian · 12 Aralık 2026",
-      "sourceUrl": "https://www.theguardian.com/business/2026/dec/12/weight-loss-drugs-glp-1-uk-festive-food-drinks-sales",
+      "a": "En çok kişinin yararlanacağı etkinliğe daha fazla saat verelim.",
+      "b": "Az kişinin istediği etkinliğe de uygun bir akşam saati garanti edelim.",
+      "cat": "günlük hayat",
+      "tag": "Spor salonu",
+      "story": "Türkiye'deki spor tercihleri araştırmasından esinlenen örnek olay: Mahallenin ücretsiz spor salonunda akşam saatleri sınırlı. Çoğunluk futbol oynamak istiyor; daha küçük bir grup da aynı saatlerde pilates yapmak istiyor.",
+      "title": "Mahalle salonunda en çok istenen spor için bütün saatler ayrılır mı?",
+      "region": "turkiye",
+      "sourceUrl": "https://u.aa.com.tr/tr/spor/kadinlar-duzenli-sporda-yuruyusun-ardindan-en-cok-pilatesi-erkekler-futbolu-tercih-ediyor/4158049",
+      "sourceType": "Gündem kaynağı · Örnek olay",
+      "sourceLabel": "Anadolu Ajansı · 14 Aralık 2026",
       "traits": [
         "harmony",
-        "autonomy"
-      ],
-      "sourceType": "Gündem kaynağı · Örnek olay"
+        "fairness"
+      ]
     },
     {
+      "a": "Etkinliğin amacına uygun, bütçemizi aşmayan yerli bir ürün alalım.",
+      "b": "Gereksiz alışveriş yapmayalım; evdekini kullanıp tasarrufun önemini anlatalım.",
+      "cat": "günlük hayat",
+      "tag": "Yerli malı haftası",
+      "story": "Tutum, Yatırım ve Türk Malları Haftası sergisi gündeminden esinlenen örnek olay: Çocuğunun sınıfında öğrenciler yerli ürünleri tanıtacak. Evdeki uygun bir ürün yabancı üretim. Çocuğun sergiye katılmak için yeni bir yerli ürün almak istiyor.",
+      "title": "Yerli malı sergisi için yeni ürün almak mı, evdekini kullanmak mı?",
+      "region": "turkiye",
+      "sourceUrl": "https://www.memurlar.net/haber/1187235/15-aralik-2026-dan-onemli-gundem-basliklari.html?amp=1",
+      "sourceType": "Gündem kaynağı · Örnek olay",
+      "sourceLabel": "Memurlar.net · 15 Aralık 2026",
+      "traits": [
+        "harmony",
+        "critical"
+      ]
+    },
+    {
+      "a": "Çeki grubun sayesinde kazandım; bir sonraki buluşmada hepimiz yararlanalım.",
+      "b": "Rezervasyonla ben uğraştım; restoranın bana verdiği çeki kendim kullanabilirim.",
+      "cat": "arkadaşlık",
+      "tag": "Rezervasyon ödülü",
+      "story": "İngiltere'deki restoranların yıl sonu erken rezervasyon tekliflerinden esinlenen örnek olay: Arkadaş grubunun yemeğini ayarladın. Restoran rezervasyon sahibine sonraki ziyarette kullanabileceği bir hediye çeki verdi. Herkes kendi yemeğini ödedi.",
+      "title": "Grup yemeğini sen ayarladın, hediye çeki sana geldi. Paylaşır mısın?",
       "region": "dunya",
-      "cat": "para",
-      "tag": "Hediye teslimatı",
-      "title": "Hediyeyi geç hazırladın. Hızlı kargoya fazladan para verir misin?",
-      "story": "ABD posta servisinin yıl sonu gönderi takviminden esinlenen örnek olay: Uzakta yaşayan bir yakınına belirli bir gün için hediye göndereceğini söyledin. Normal gönderi geç kalabilir. Hızlı gönderi ise hediye bütçenin önemli bir kısmını aşacak.",
-      "a": "Verdiğim sözü tutmak için ek ücreti karşılarım.",
-      "b": "Gecikmeyi açıkça anlatıp normal gönderiyi seçerim; bütçemi aşmak zorunda değilim.",
-      "sourceLabel": "USPS · 8 Aralık 2026",
-      "sourceUrl": "https://about.usps.com/newsroom/national-releases/2026/1208-usps-is-ready-for-the-busiest-week-of-2026.pdf#page=1",
+      "sourceUrl": "https://www.theguardian.com/business/2026/dec/14/half-of-uk-restaurants-and-pubs-cut-or-freeze-christmas-menu-prices-to-tempt-customers",
+      "sourceType": "Gündem kaynağı · Örnek olay",
+      "sourceLabel": "The Guardian · 14 Aralık 2026",
+      "traits": [
+        "fairness",
+        "autonomy"
+      ]
+    },
+    {
+      "a": "Nasıl seçtiğimi açıkça anlatırım; onun için düşündüğümü bilsin ama yanlış izlenim edinmesin.",
+      "b": "Öneriyi bir araçtan aldım ama son kararı ben verdim; seçim sürecini anlatmam şart değil.",
+      "cat": "ilişki",
+      "tag": "Hediye seçimi",
+      "story": "ABD'deki yıl sonu alışverişinde yapay zekâ kullanımına ilişkin NRF araştırmasından esinlenen örnek olay: Sevgilinin ilgi alanlarını bir yapay zekâ aracına anlattın. Önerdiği hediyeyi aldın ve sevgilin seçimine çok sevindi.",
+      "title": "Sevgiline hediyeyi yapay zekâ seçti. Bunu söylemeli misin?",
+      "region": "dunya",
+      "sourceUrl": "https://nrf.com/media-center/press-releases/record-174-million-consumers-plan-to-shop-on-super-saturday",
+      "sourceType": "Gündem kaynağı · Örnek olay",
+      "sourceLabel": "National Retail Federation · 14 Aralık 2026",
       "traits": [
         "trust",
-        "boundaries"
-      ],
-      "sourceType": "Gündem kaynağı · Örnek olay"
+        "nuance"
+      ]
     }
   ]
 }
