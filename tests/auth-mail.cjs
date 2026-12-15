@@ -1,4 +1,5 @@
 // Run against the disposable CLI stack in kd-auth-mail.yml only.
+const { createServer } = require('node:http');
 const { chromium } = require('playwright');
 const { readFileSync } = require('node:fs');
 const { randomUUID } = require('node:crypto');
@@ -49,7 +50,15 @@ async function run() {
 
   stage = 'open app';
   const browser = await chromium.launch();
+  const server = createServer((request, response) => {
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    response.end(html);
+  });
   try {
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(3000, '127.0.0.1', resolve);
+    });
     const context = await browser.newContext({ serviceWorkers: 'block' });
     context.setDefaultTimeout(15000);
     await context.route('**/*', route => {
@@ -58,7 +67,7 @@ async function run() {
       if (url.origin === api && url.pathname.startsWith('/rest/v1/'))
         return route.fulfill({ json: [] });
       if (url.origin === site && url.pathname === '/')
-        return route.fulfill({ contentType: 'text/html', body: html });
+        return route.continue();
       if (url.origin === site && url.pathname === '/kafadengi-theme.js')
         return route.fulfill({ path: 'kafadengi-theme.js' });
       if (url.href === 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2')
@@ -66,8 +75,13 @@ async function run() {
       return route.abort();
     });
     const page = await context.newPage();
+    page.on('pageerror', error => console.log('Page error', error.name));
+    page.on('response', response => {
+      const url = new URL(response.url());
+      if (url.origin === api) console.log(url.pathname, response.status());
+    });
     await page.goto(site + '/?utm_source=fixture#ikilem-59');
-    await page.waitForFunction(() => ownVotesReady);
+    await page.waitForFunction(() => !ownVotesLoading);
     stage = 'request recovery from account dialog';
     await page.click('#accountOpen');
     await page.fill('#accountEmail', email);
@@ -77,7 +91,11 @@ async function run() {
     const link = await recoveryLink();
     console.log('PASS recovery email delivered to local Mailpit with clean callback');
     stage = 'follow recovery link';
-    await page.goto(link);
+    const redirect = await context.request.get(link, { maxRedirects: 0 });
+    const callback = new URL(redirect.headers().location);
+    assert.equal(callback.origin, site);
+    assert.equal(new URLSearchParams(callback.hash.slice(1)).get('type'), 'recovery');
+    await page.goto(callback.href);
     await page.waitForSelector('#accountNewPassword');
     assert.equal(new URL(page.url()).origin, site);
     assert.ok(!page.url().includes('access_token'));
@@ -87,19 +105,21 @@ async function run() {
     await page.fill('#accountRepeatPassword', next);
     await page.click('#accountSavePassword');
     await page.getByText(/Şifren kaydedildi/).waitFor();
-    await page.waitForFunction(() => ownVotesReady);
+    await page.waitForFunction(() => !ownVotesLoading);
     await page.click('#accountLogout');
     await page.waitForSelector('#accountEmail');
-    await page.waitForFunction(() => ownVotesReady);
+    await page.waitForFunction(() => !ownVotesLoading);
     stage = 'sign in with updated password';
     await page.fill('#accountEmail', email);
     await page.fill('#accountPassword', next);
     await page.click('#accountLogin');
     await page.waitForSelector('#accountLogout');
+    await page.getByText('Giriş başarılı.', { exact: true }).waitFor();
     const id = await page.evaluate(async () => (await db.auth.getUser()).data.user?.id);
     assert.equal(id, user.id);
     console.log('PASS recovery callback, password update, logout and same-account sign-in');
   } finally {
+    server.close();
     await browser.close();
   }
 }
