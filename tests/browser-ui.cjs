@@ -199,6 +199,13 @@ async function exercise(engine, width) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await intercept(page);
+    // The home page must start and keep working even when the old theme URL is unavailable.
+    let themeRequests = 0;
+    const blockHomeTheme = route => {
+      themeRequests++;
+      return route.abort();
+    };
+    await page.route('**/kafadengi-theme.js', blockHomeTheme);
     let scans = 0;
     async function verify(label) {
       const metrics = await page.evaluate(() => [
@@ -238,6 +245,9 @@ async function exercise(engine, width) {
     theme = 'dark';
     await page.emulateMedia({ colorScheme: 'light' });
     await verify('dark on light OS');
+    assert.equal(themeRequests,0,'Home depends on external theme script');
+    // Secondary pages still load the shared theme asset; remove only this scoped fault injection.
+    await page.unroute('**/kafadengi-theme.js', blockHomeTheme);
     for (const [opener, id] of [
       ['accountOpen', 'accountModal'],
       ['openSubmit', 'modal'],
