@@ -62,10 +62,11 @@ async function profile(page, number) {
 }
 async function checkHeadlines(page) {
   // Keep the actual card's measurements, fonts and specificity for each editorial template.
-  const { total, clipped } = await page.evaluate(() => {
+  const { total, clipped, posterContrast, posterCount } = await page.evaluate(() => {
     const original = document.querySelector('#feed .quick-current .kd-immersive');
     const holder = original.parentElement;
-    const clipped = [];
+    const clipped = [], posterContrast = [];
+    let posterCount = 0;
     let current = original;
     for (const story of cases) {
       const temp = document.createElement('template');
@@ -75,6 +76,13 @@ async function checkHeadlines(page) {
       current = content;
       const hero = current.querySelector('.kd-story-hero');
       const heading = current.querySelector('.story-title');
+      // Check every poster even when a different daily card is selected.
+      if (current.classList.contains('editorial-poster')) {
+        posterCount++;
+        const style = getComputedStyle(heading);
+        if (style.color !== 'rgb(41, 32, 56)' || style.backgroundColor !== 'rgb(216, 239, 131)')
+          posterContrast.push({ id: story.id, foreground: style.color, background: style.backgroundColor });
+      }
       const h = hero.getBoundingClientRect(),
         t = heading.getBoundingClientRect(),
         c = holder.getBoundingClientRect();
@@ -91,9 +99,11 @@ async function checkHeadlines(page) {
         clipped.push(story.id);
     }
     current.replaceWith(original);
-    return { total: cases.length, clipped };
+    return { total: cases.length, clipped, posterContrast, posterCount };
   });
   assert.deepEqual(clipped, [], 'clipped headlines');
+  assert.ok(posterCount > 0, 'poster headline fixture exists');
+  assert.deepEqual(posterContrast, [], 'poster title retains dark-on-lime contrast');
   console.log('PASS', total, 'card headlines');
 }
 // Exercise the account dialog with synthetic auth events. Never send email or store passwords.
