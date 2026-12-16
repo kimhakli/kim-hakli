@@ -66,7 +66,7 @@ async function checkHeadlines(page) {
     const original = document.querySelector('#feed .quick-current .kd-immersive');
     const holder = original.parentElement;
     const clipped = [], posterContrast = [];
-    let posterCount = 0;
+    let posterCount = 0, chats = 0;
     let current = original;
     for (const story of cases) {
       const temp = document.createElement('template');
@@ -76,6 +76,17 @@ async function checkHeadlines(page) {
       current = content;
       const hero = current.querySelector('.kd-story-hero');
       const heading = current.querySelector('.story-title');
+      if (editorialCards[story.id]?.kind === 'chat') {
+        chats++;
+        const expected = editorialCards[story.id].messages;
+        const bubbles = [...current.querySelectorAll('.editorial-message')];
+        if (!expected.length || bubbles.length !== expected.length || bubbles.some((bubble, i) => {
+          const rect = bubble.getBoundingClientRect(), card = holder.getBoundingClientRect();
+          return bubble.closest('details') || !bubble.innerText.includes(expected[i]) ||
+            !rect.height || rect.left < card.left - 1 || rect.right > card.right + 1 ||
+            bubble.scrollWidth > bubble.clientWidth + 1 || bubble.scrollHeight > bubble.clientHeight + 1;
+        })) throw Error('Missing, collapsed or clipped conversation on story ' + story.id);
+      }
       // Check every poster even when a different daily card is selected.
       if (current.classList.contains('editorial-poster')) {
         posterCount++;
@@ -98,6 +109,7 @@ async function checkHeadlines(page) {
       )
         clipped.push(story.id);
     }
+    if (!chats) throw Error('No conversation cards checked');
     current.replaceWith(original);
     return { total: cases.length, clipped, posterContrast, posterCount };
   });
