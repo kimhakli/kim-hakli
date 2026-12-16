@@ -1,85 +1,85 @@
 {
-  "date": "2026-12-15",
+  "date": "2026-12-16",
   "questions": [
     {
-      "a": "Bu biletin masrafını aile karşıladı; destek aile bütçesine geri dönmeli.",
-      "b": "Ödemeyi bir sonraki yolculuğu için ayırsın; böylece bizden tekrar para istemek zorunda kalmaz.",
+      "region": "turkiye",
       "cat": "aile",
-      "tag": "Öğrenci ulaşımı",
-      "story": "Öğrenci ulaşım desteğinin artırılması duyurusundan esinlenen örnek olay: Üniversitedeki çocuğunun eve dönüş biletini aile bütçesinden ödedin. Bilet için sonradan yapılan destek ödemesini çocuğun bir sonraki seyahati için ayırmak istiyor.",
-      "title": "Çocuğunun yol masrafını sen karşıladın. Sonradan gelen destek kimin olsun?",
+      "tag": "Evde konuşulan dil",
+      "title": "Çocuğun evde Türkçe yerine daha rahat olduğu dili konuşuyor. Israr eder misin?",
+      "story": "Dünya Türk Dili Ailesi Günü mesajından esinlenen örnek olay: Yurt dışında büyüyen çocuğun aile büyükleriyle Türkçe konuşabiliyor ama evde çoğunlukla yaşadığı ülkenin dilini kullanıyor. Türkçeyi unutmamasını istiyorsun; o ise evde dil kuralı olmasını istemiyor.",
+      "a": "Evde Türkçeyi konuşma konusunda anlaşalım; aile bağları ve dili korumak için düzenli pratik önemli.",
+      "b": "Evde istediği dili konuşsun; Türkçeyi zorunluluk değil, keyifli ortak etkinliklerle yaşatalım.",
+      "sourceLabel": "Millî Eğitim Bakanlığı · 15 Aralık 2026",
+      "sourceUrl": "https://www.meb.gov.tr/bakan-tekinden-15-aralik-dunya-turk-dili-ailesi-gunu-mesaji/haber/42848/tr",
+      "traits": [
+        "harmony",
+        "autonomy"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
+    },
+    {
       "region": "turkiye",
-      "sourceUrl": "https://aile.gov.tr/haberler/ogrencilere-ulasim-desteginin-ust-siniri-2027de-tek-yon-icin-3-bin-liraya-yukseliyor/",
-      "sourceType": "Gündem kaynağı · Örnek olay",
-      "sourceLabel": "Aile ve Sosyal Hizmetler Bakanlığı · 14 Aralık 2026",
+      "cat": "günlük hayat",
+      "tag": "Sokak hayvanları",
+      "title": "Apartmanın yanındaki hayvan besleme noktası taşınsın mı?",
+      "story": "Antalya'daki hayvan besleme alanlarına ilişkin tartışmadan esinlenen örnek olay: Apartmanın arka bahçesi yanında sahipsiz kediler için kurulan mama noktası bazı komşuları rahatsız ediyor. Daha uzakta uygun bir alan var, ancak beslemeye düzenli gelen gönüllülerin işi zorlaşacak.",
+      "a": "Burada kalsın; düzenli temizliği ve çevreyi rahatsız etmeyecek bir düzeni birlikte sağlayalım.",
+      "b": "Uygun yeni noktaya taşıyalım; gönüllüler ve komşular için daha sürdürülebilir bir çözüm kuralım.",
+      "sourceLabel": "Medyascope / Antalya Kent Haber · 15 Aralık 2026",
+      "sourceUrl": "https://medyascope.tv/2026/12/15/il-hayvanlari-koruma-kurulu-toplantisi-oncesi-basin-aciklamasi-duzenlendi-sira-kedilere-mi-geldi/",
+      "traits": [
+        "empathy",
+        "harmony"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
+    },
+    {
+      "region": "turkiye",
+      "cat": "günlük hayat",
+      "tag": "Okulda ücretsiz yemek",
+      "title": "Okulda ücretsiz sabah çorbası herkese mi verilmeli?",
+      "story": "Bünyan'daki öğrencilere ücretsiz çorba projesinden esinlenen örnek olay: Okulunda ücretsiz sabah çorbası başlatılacak. Bütçe tüm öğrencilere haftada iki gün veya maddi desteğe ihtiyacı olan öğrencilere her gün yetecek.",
+      "a": "Herkese haftada iki gün verelim; hiçbir öğrenci ayrı tutulmasın.",
+      "b": "Her gün desteğe ihtiyaç duyan öğrencilere verelim; sınırlı bütçe en çok ihtiyaç olana ulaşsın.",
+      "sourceLabel": "Habertürk / İHA · 15 Aralık 2026",
+      "sourceUrl": "https://yerel-haberler.haberturk.com/kayseri-haberleri/bunyan-belediyesinden-ogrencilere-ucretsiz-corba-ikrami-119552655",
+      "traits": [
+        "fairness",
+        "empathy"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
+    },
+    {
+      "region": "dunya",
+      "cat": "iş",
+      "tag": "Mesleki eğitim ücreti",
+      "title": "Yeni zorunlu meslek eğitimini çalışan mı, şirket mi ödemeli?",
+      "story": "İngiltere'nin taksi şoförlerine yönelik yeni eğitim standartları önerisinden esinlenen örnek olay: Bir taksi şirketinde çalışıyorsun. Meslekte kalmak için yeni bir eğitim gerekiyor; belge kişiye ait olacak ve başka bir şirkette de geçerli olacak. Şirketin eğitim ücretini kimin karşılaması gerektiğini tartışıyor.",
+      "a": "Şirket karşılasın; mevcut işin gerektirdiği yeni eğitim masrafı çalışana yüklenmemeli.",
+      "b": "Çalışan karşılasın; belge kişisel ve gelecekte başka işlerde de kullanılabilecek bir yeterlilik.",
+      "sourceLabel": "Birleşik Krallık Ulaştırma Bakanlığı · 15 Aralık 2026",
+      "sourceUrl": "https://www.gov.uk/government/news/passenger-protections-boosted-in-taxi-and-private-hire-vehicle-licensing-shake-up",
       "traits": [
         "fairness",
         "autonomy"
-      ]
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
     },
     {
-      "a": "En çok kişinin yararlanacağı etkinliğe daha fazla saat verelim.",
-      "b": "Az kişinin istediği etkinliğe de uygun bir akşam saati garanti edelim.",
-      "cat": "günlük hayat",
-      "tag": "Spor salonu",
-      "story": "Türkiye'deki spor tercihleri araştırmasından esinlenen örnek olay: Mahallenin ücretsiz spor salonunda akşam saatleri sınırlı. Çoğunluk futbol oynamak istiyor; daha küçük bir grup da aynı saatlerde pilates yapmak istiyor.",
-      "title": "Mahalle salonunda en çok istenen spor için bütün saatler ayrılır mı?",
-      "region": "turkiye",
-      "sourceUrl": "https://u.aa.com.tr/tr/spor/kadinlar-duzenli-sporda-yuruyusun-ardindan-en-cok-pilatesi-erkekler-futbolu-tercih-ediyor/4158049",
-      "sourceType": "Gündem kaynağı · Örnek olay",
-      "sourceLabel": "Anadolu Ajansı · 14 Aralık 2026",
-      "traits": [
-        "harmony",
-        "fairness"
-      ]
-    },
-    {
-      "a": "Etkinliğin amacına uygun, bütçemizi aşmayan yerli bir ürün alalım.",
-      "b": "Gereksiz alışveriş yapmayalım; evdekini kullanıp tasarrufun önemini anlatalım.",
-      "cat": "günlük hayat",
-      "tag": "Yerli malı haftası",
-      "story": "Tutum, Yatırım ve Türk Malları Haftası sergisi gündeminden esinlenen örnek olay: Çocuğunun sınıfında öğrenciler yerli ürünleri tanıtacak. Evdeki uygun bir ürün yabancı üretim. Çocuğun sergiye katılmak için yeni bir yerli ürün almak istiyor.",
-      "title": "Yerli malı sergisi için yeni ürün almak mı, evdekini kullanmak mı?",
-      "region": "turkiye",
-      "sourceUrl": "https://www.memurlar.net/haber/1187235/15-aralik-2026-dan-onemli-gundem-basliklari.html?amp=1",
-      "sourceType": "Gündem kaynağı · Örnek olay",
-      "sourceLabel": "Memurlar.net · 15 Aralık 2026",
-      "traits": [
-        "harmony",
-        "critical"
-      ]
-    },
-    {
-      "a": "Çeki grubun sayesinde kazandım; bir sonraki buluşmada hepimiz yararlanalım.",
-      "b": "Rezervasyonla ben uğraştım; restoranın bana verdiği çeki kendim kullanabilirim.",
-      "cat": "arkadaşlık",
-      "tag": "Rezervasyon ödülü",
-      "story": "İngiltere'deki restoranların yıl sonu erken rezervasyon tekliflerinden esinlenen örnek olay: Arkadaş grubunun yemeğini ayarladın. Restoran rezervasyon sahibine sonraki ziyarette kullanabileceği bir hediye çeki verdi. Herkes kendi yemeğini ödedi.",
-      "title": "Grup yemeğini sen ayarladın, hediye çeki sana geldi. Paylaşır mısın?",
       "region": "dunya",
-      "sourceUrl": "https://www.theguardian.com/business/2026/dec/14/half-of-uk-restaurants-and-pubs-cut-or-freeze-christmas-menu-prices-to-tempt-customers",
-      "sourceType": "Gündem kaynağı · Örnek olay",
-      "sourceLabel": "The Guardian · 14 Aralık 2026",
+      "cat": "günlük hayat",
+      "tag": "Yıl sonu teşekkürü",
+      "title": "Yıl sonu teşekkür hediyesini eskiden çalışan kişiye mi, yeni çalışana mı verirsin?",
+      "story": "ABD'de yıl sonu bahşişleri ve eski hizmet çalışanları hakkındaki bir haberden esinlenen örnek olay: Yıl boyunca mahallende çalışan temizlik görevlisi kasımda başka bir işe geçti. Her yıl verdiğin küçük teşekkür hediyesini bu yıl ya uzun süredir tanıdığın eski çalışana ya da onun yerine gelen kişiye verebiliyorsun.",
+      "a": "Eski çalışana veririm; teşekkürüm yıl boyunca verdiği emeğe karşılık.",
+      "b": "Yeni çalışana veririm; hizmeti artık o veriyor, bu geleneği onunla sürdürmek isterim.",
+      "sourceLabel": "CBS Philadelphia · 15 Aralık 2026",
+      "sourceUrl": "https://www.cbsnews.com/philadelphia/news/lower-moreland-pennsylvania-holiday-cards-tipping/?intcid=CNR-01-0623",
       "traits": [
         "fairness",
-        "autonomy"
-      ]
-    },
-    {
-      "a": "Nasıl seçtiğimi açıkça anlatırım; onun için düşündüğümü bilsin ama yanlış izlenim edinmesin.",
-      "b": "Öneriyi bir araçtan aldım ama son kararı ben verdim; seçim sürecini anlatmam şart değil.",
-      "cat": "ilişki",
-      "tag": "Hediye seçimi",
-      "story": "ABD'deki yıl sonu alışverişinde yapay zekâ kullanımına ilişkin NRF araştırmasından esinlenen örnek olay: Sevgilinin ilgi alanlarını bir yapay zekâ aracına anlattın. Önerdiği hediyeyi aldın ve sevgilin seçimine çok sevindi.",
-      "title": "Sevgiline hediyeyi yapay zekâ seçti. Bunu söylemeli misin?",
-      "region": "dunya",
-      "sourceUrl": "https://nrf.com/media-center/press-releases/record-174-million-consumers-plan-to-shop-on-super-saturday",
-      "sourceType": "Gündem kaynağı · Örnek olay",
-      "sourceLabel": "National Retail Federation · 14 Aralık 2026",
-      "traits": [
-        "trust",
-        "nuance"
-      ]
+        "harmony"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
     }
   ]
 }
