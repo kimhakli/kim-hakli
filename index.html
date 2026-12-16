@@ -507,6 +507,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #feed .case .kd-story-hero>.kd-full-photo,#feed .case .kd-story-hero img{filter:saturate(1.14) contrast(1.04)}
 #feed .case .kd-story-shade{padding:68px 16px 16px;background:linear-gradient(180deg,transparent 0%,rgba(12,13,18,.82) 52%,#0c0d12 100%)}
 #feedPanel #feed .case .kd-story-shade .story-title{color:#fff!important;font-weight:800;text-shadow:0 2px 5px #0009}
+/* Poster headings retain the existing lime background; keep the dark foreground above the generic photo overlay rule. */
+#feedPanel #feed .case .editorial-poster .kd-story-shade .story-title{color:#292038!important;text-shadow:none}
 #feedPanel.question-first #feed .case .sides .side.vote:not(.chosen){background:#ff5278;border-color:transparent;color:#17181d;border-radius:14px}
 #feedPanel.question-first #feed .case .sides .side.vote:nth-child(2):not(.chosen){background:#19d9a0;border-color:transparent;color:#17181d}
 #feedPanel.question-first #feed .case .sides .side.vote:not(.chosen) :is(.side-label,.side-text){color:#17181d!important}
