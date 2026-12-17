@@ -50,7 +50,7 @@ function previewHTML(c,domain){
 function build(root,io=fs,today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())){
  const out=path.join(root,'dist'),domain='https://kafadengi.app/';
  const textFiles=['index.html','robots.txt','ads.txt','gizlilik.html','iletisim.html','grup.html','404.html','kafadengi-ui.css','kafadengi-theme.js','kafadengi-copy.js'];
- const assets=['assets/bricolage-OFL.txt', 'assets/bricolage-grotesque-latin-standard-normal.woff2', 'assets/bricolage-grotesque-latin-ext-standard-normal.woff2','assets/favicon.svg','assets/social-cover.png','assets/kafadengi-scenes-v1.avif','assets/balcony.webp','assets/flight.webp','assets/cafe.webp','assets/office.webp'];
+ const assets=['assets/bricolage-OFL.txt', 'assets/bricolage-grotesque-latin-standard-normal.woff2', 'assets/bricolage-grotesque-latin-ext-standard-normal.woff2','assets/favicon.svg','assets/social-cover.png','assets/kafadengi-scenes-v1.avif','assets/balcony.webp','assets/flight.webp','assets/cafe.webp','assets/office.webp','assets/kd-112-family.webp','assets/kd-113-cats.webp','assets/kd-114-breakfast.webp'];
  for(const rel of [...textFiles,...assets]){
   let current=root;
   for(const segment of rel.split('/')){current=path.join(current,segment);if(io.lstatSync(current).isSymbolicLink())throw Error('Unexpected symlink: '+rel);}
