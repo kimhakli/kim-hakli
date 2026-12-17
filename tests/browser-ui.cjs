@@ -64,7 +64,7 @@ async function profile(page, number) {
 }
 async function checkHeadlines(page) {
   // Keep the actual card's measurements, fonts and specificity for each editorial template.
-  const { total, clipped, posterContrast, posterCount } = await page.evaluate(() => {
+  const { total, clipped, posterContrast, posterCount } = await page.evaluate(async () => {
     const original = document.querySelector('#feed .quick-current .kd-immersive');
     const holder = original.parentElement;
     const clipped = [], posterContrast = [];
@@ -78,6 +78,12 @@ async function checkHeadlines(page) {
       current = content;
       const hero = current.querySelector('.kd-story-hero');
       const heading = current.querySelector('.story-title');
+      if ([112,113,114].includes(story.id)) {
+        const image = hero.querySelector('img.kd-full-photo');
+        if (!image) throw Error('Missing photo '+story.id);
+        image.loading='eager'; await image.decode();
+        if (image.naturalWidth !== 900 || image.naturalHeight !== 600 || current.querySelector('.editorial-original')) throw Error('Photo or duplicate details regression '+story.id);
+      }
       if (editorialCards[story.id]?.kind === 'chat') {
         chats++;
         const expected = editorialCards[story.id].messages;
@@ -101,10 +107,11 @@ async function checkHeadlines(page) {
         c = holder.getBoundingClientRect();
       if (
         !t.height ||
-        t.top < h.top - 1 ||
-        t.bottom > h.bottom + 1 ||
-        t.left < h.left - 1 ||
-        t.right > h.right + 1 ||
+        hero.contains(heading) ||
+        t.bottom > h.top + 1 ||
+        t.left < c.left - 1 ||
+        t.right > c.right + 1 ||
+        !h.height ||
         h.left < c.left - 1 ||
         h.right > c.right + 1 ||
         heading.scrollWidth > heading.clientWidth + 1
@@ -118,7 +125,7 @@ async function checkHeadlines(page) {
   assert.deepEqual(clipped, [], 'clipped headlines');
   assert.ok(posterCount > 0, 'poster headline fixture exists');
   assert.deepEqual(posterContrast, [], 'poster title retains dark-on-lime contrast');
-  console.log('PASS', total, 'card headlines');
+  console.log('PASS', total, 'card headlines outside unobstructed media');
 }
 // Exercise the account dialog with synthetic auth events. Never send email or store passwords.
 async function checkRecovery(page, verify) {
@@ -249,6 +256,14 @@ async function exercise(engine, width) {
     });
     await page.goto(localOrigin);
     await page.waitForFunction(() => ownVotesReady);
+    // Select a story with actual extra details if today's first question has no redundant disclosure.
+    await page.evaluate(() => {
+      if (!document.querySelector('#feed .quick-current .editorial-original')) {
+        const story=cases.find(c=>c.publishedAt<=publicationDay()&&editorialHasDetails(kdDisplayStory(c.story),kdDisplayStory(editorialCards[c.id].context)));
+        if (!story||!quickRound) throw Error('No detail-bearing test story');
+        quickRound.ids=[story.id,...quickRound.ids.filter(id=>id!==story.id)]; render();
+      }
+    });
     const details = page.locator('#feed .quick-current .editorial-original');
     await details.locator('summary').click();
     await page.evaluate(() => window.releaseTotals());
@@ -600,7 +615,7 @@ async function exercise(engine, width) {
     await browser.close();
   }
 }
-module.exports = { intercept, scan, profile, localOrigin };
+module.exports = { intercept, scan, profile, localOrigin, checkHeadlines };
 if (require.main === module)
   (async () => {
     for (const engine of [webkit, chromium])
