@@ -108,6 +108,13 @@ async function run({rows,key,mode='preview',fetcher=fetch,now=Date.now(),makeVid
   if(j.status!=='ready'||j.type!=='video'||!j.id)throw Error('Video asset not ready');
   return j.id;
  }
+ // Build publication may lag the Istanbul midnight boundary. Only links listed in the
+ // currently deployed sitemap are eligible; still verify each page before any mutation.
+ const mapResponse=await fetcher(SITE+'/sitemap.xml',{redirect:'error',signal:AbortSignal.timeout(15000)});
+ if(!mapResponse.ok)throw Error('Live sitemap HTTP '+mapResponse.status);
+ const xml=await mapResponse.text(),publicIds=new Set([...xml.matchAll(/<loc>https:\/\/kafadengi\.app\/ikilem\/(\d+)\/<\/loc>/g)].map(m=>Number(m[1])));
+ if(!publicIds.size)throw Error('Live sitemap missing public dilemmas');
+ const liveRows=rows.filter(c=>publicIds.has(c.id));
  const result={mode,channels:{},errors:[]};
  for(const service of ['x','tiktok']){
   const channel=selected[service],item=result.channels[service]={planned:[],verified:[],created:[]};
@@ -116,7 +123,7 @@ async function run({rows,key,mode='preview',fetcher=fetch,now=Date.now(),makeVid
    const posts=await getPosts(channel.id);item.existing=posts.length;
    const existingErrors=posts.filter(p=>p.status==='error'&&p.dueAt&&Date.parse(p.dueAt)>now-7*86400000);
    item.recentErrors=existingErrors.map(p=>p.id);
-   const planned=plan(rows,posts,service,now);item.planned=planned.map(p=>({story:p.c.id,dueAt:p.dueAt,text:p.text}));
+   const planned=plan(liveRows,posts,service,now);item.planned=planned.map(p=>({story:p.c.id,dueAt:p.dueAt,text:p.text}));
    for(const p of planned){await verifyLive(p.c);item.verified.push(p.c.id);}
    if(mode==='preview')continue;
    for(const p of planned){
