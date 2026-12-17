@@ -15,10 +15,13 @@ const saved={status:'scheduled',id:'old',text:x[0].text.replace(publicLink(x[0].
 assert.ok(plan(rows,[saved],'x',now).every(p=>p.c.id!==x[0].c.id&&p.dueAt!==saved.dueAt));
 assert.equal(plan(rows,Array.from({length:10},(_,i)=>({...saved,id:'old'+i})), 'x',now).length,0);
 assert.ok(!plan([{...x[0].c,publishedAt:'2099-01-01'}],[],'x',now).length);
-function fixture({denyUpload=false,wrong=false,brokenLive=false}={}){
+function fixture({denyUpload=false,wrong=false,brokenLive=false,hideStory=null}={}){
  const posts={'x-test':[],'tt-test':[]},calls=[];
  const fetcher=async(url,opts={})=>{
   calls.push({url,method:opts.method||'GET'});
+  if(url==='https://kafadengi.app/sitemap.xml'){
+   return new Response('<urlset>'+rows.filter(c=>c.id!==hideStory).map(c=>'<url><loc>'+publicLink(c.id)+'</loc></url>').join('')+'</urlset>');
+  }
   if(url.startsWith('https://kafadengi.app/')){
    assert.ok(!opts.headers?.Authorization);
    const id=Number(url.match(/ikilem\/(\d+)/)[1]);
@@ -57,6 +60,7 @@ function fixture({denyUpload=false,wrong=false,brokenLive=false}={}){
  assert.deepEqual(scheduled.errors,[]);assert.equal(f.posts['x-test'].length,x.length);assert.equal(f.posts['tt-test'].length,tt.length);
  const again=await run({rows,key:'synthetic',mode:'schedule',now,fetcher:f.fetcher,makeVideo:()=>{throw Error('Duplicate upload');}});
  assert.deepEqual(again.errors,[]);assert.equal(again.channels.x.created.length+again.channels.tiktok.created.length,0);
+ f=fixture({hideStory:x[0].c.id});const delayed=await run({rows,key:'synthetic',mode:'preview',now,fetcher:f.fetcher});assert.deepEqual(delayed.errors,[]);assert.ok(delayed.channels.x.planned.every(p=>p.story!==x[0].c.id));
  f=fixture({wrong:true});await assert.rejects(run({rows,key:'synthetic',mode:'schedule',now,fetcher:f.fetcher}),/Unexpected account/);assert.ok(!f.calls.some(x=>x.url!== 'https://api.buffer.com'));
  f=fixture({brokenLive:true});const broken=await run({rows,key:'synthetic',mode:'schedule',now,fetcher:f.fetcher});assert.equal(broken.errors.length,2);assert.equal(f.posts['x-test'].length,0);
  f=fixture({denyUpload:true});const partial=await run({rows,key:'synthetic',mode:'schedule',now,fetcher:f.fetcher,makeVideo:()=>Buffer.from('fake test only')});assert.equal(partial.errors[0].channel,'tiktok');assert.ok(partial.errors[0].message.includes('403'));assert.equal(f.posts['x-test'].length,x.length);assert.equal(f.posts['tt-test'].length,0);
