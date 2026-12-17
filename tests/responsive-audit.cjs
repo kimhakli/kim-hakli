@@ -102,7 +102,66 @@ function observe(theme) {
     }
   }).observe({ type: 'layout-shift', buffered: true });
 }
-async function audit(browser, theme, width, attempt) {
+// Track the actual browser request lifecycle without recording query strings,
+// cookies, authorization, response bodies or any other account information.
+function trackNavigation(page, origin) {
+  const start = performance.now();
+  const elapsed = () => Math.round(performance.now() - start);
+  const requests = new Map();
+  const events = {};
+  const label = request => {
+    const u = new URL(request.url());
+    return { host: u.hostname, path: u.origin === origin ? u.pathname : '(external)', type: request.resourceType() };
+  };
+  page.on('request', request => requests.set(request, { ...label(request), start: elapsed(), navigation: request.isNavigationRequest() }));
+  page.on('response', response => {
+    const row = requests.get(response.request());
+    if (row) {
+      row.headersAt = elapsed();
+      row.status = response.status();
+      row.cache = response.headers()['cf-cache-status'] || undefined;
+    }
+  });
+  page.on('requestfinished', request => {
+    const row = requests.get(request);
+    if (row) {
+      row.finishedAt = elapsed();
+      const t = request.timing();
+      row.timing = { dnsStart:t.domainLookupStart, dnsEnd:t.domainLookupEnd, connectStart:t.connectStart, connectEnd:t.connectEnd, tlsStart:t.secureConnectionStart, requestStart:t.requestStart, responseStart:t.responseStart, responseEnd:t.responseEnd };
+    }
+  });
+  page.on('requestfailed', request => {
+    const row = requests.get(request);
+    if (row) { row.failedAt = elapsed(); row.failure = request.failure()?.errorText; }
+  });
+  page.on('domcontentloaded', () => events.domcontentloaded = elapsed());
+  page.on('load', () => events.load = elapsed());
+  const snapshot = async () => {
+    let timer;
+    try {
+      const browser = await Promise.race([
+        page.evaluate(() => {
+          const n = performance.getEntriesByType('navigation')[0];
+          return { readyState: document.readyState, navigation: n && {
+            domainLookupStart:n.domainLookupStart, domainLookupEnd:n.domainLookupEnd,
+            connectStart:n.connectStart, connectEnd:n.connectEnd, secureConnectionStart:n.secureConnectionStart,
+            requestStart:n.requestStart, responseStart:n.responseStart, responseEnd:n.responseEnd,
+            domInteractive:n.domInteractive, domContentLoadedEventEnd:n.domContentLoadedEventEnd, loadEventEnd:n.loadEventEnd
+          }};
+        }).catch(e => ({ unavailable: e.name })),
+        new Promise(resolve => { timer = setTimeout(() => resolve({ unavailable: 'evaluation deadline' }), 1800); }),
+      ]);
+      const rows = [...requests.values()];
+      return { elapsed:elapsed(), events, browser,
+        documents: rows.filter(r => r.navigation && r.type === 'document'),
+        pending: rows.filter(r => r.finishedAt === undefined && r.failedAt === undefined),
+        failed: rows.filter(r => r.failedAt !== undefined),
+        slow: rows.filter(r => r.finishedAt !== undefined).sort((a,b)=>(b.finishedAt-b.start)-(a.finishedAt-a.start)).slice(0,8) };
+    } finally { clearTimeout(timer); }
+  };
+  return { snapshot };
+}
+async function audit(browser, theme, width, attempt, phase = 'matrix') {
   const page = await browser.newPage({
     viewport: { width, height: 900 },
     isMobile: width < 500,
@@ -112,6 +171,7 @@ async function audit(browser, theme, width, attempt) {
   });
   page.setDefaultTimeout(12000);
   const errors = [];
+  const trace = trackNavigation(page, origin);
   page.on('pageerror', (e) => errors.push(e.message));
   const offline = attempt === 4,
     retry = attempt === 3;
@@ -119,9 +179,17 @@ async function audit(browser, theme, width, attempt) {
   try {
     await intercept(page, origin, { realClient: live && offline });
     await page.addInitScript(observe, theme);
-    const response = await page.goto(origin + '/?audit=' + revision + '-' + Date.now(), {
-      waitUntil: 'domcontentloaded',
-    });
+    let response;
+    try {
+      response = await page.goto(origin + '/?audit=' + revision + '-' + Date.now(), {
+        waitUntil: 'domcontentloaded', timeout: 12000,
+      });
+    } catch (error) {
+      console.error('NAV FAILURE', phase, theme, width, attempt, JSON.stringify(await trace.snapshot()));
+      throw error; // The original twelve-second gate remains mandatory.
+    }
+    const initial = await trace.snapshot();
+    console.log('NAV', phase, theme, width, attempt, JSON.stringify({elapsed:initial.elapsed,events:initial.events,browser:initial.browser,documents:initial.documents}));
     assert.ok(response.ok());
     assert.ok((await page.locator('.beta-build').innerText()).endsWith(revision), 'stale HTML');
     await page.locator('#feed .quick-current').waitFor();
@@ -198,7 +266,8 @@ async function audit(browser, theme, width, attempt) {
         const n=performance.getEntriesByType('navigation')[0];
         return {navigation:n&&{responseStart:n.responseStart,responseEnd:n.responseEnd,domContentLoaded:n.domContentLoadedEventEnd,loadEnd:n.loadEventEnd},slowResources:performance.getEntriesByType('resource').sort((a,b)=>b.duration-a.duration).slice(0,8).map(r=>{const u=new URL(r.name);return {host:u.hostname,path:u.origin===location.origin?u.pathname:'(external)',type:r.initiatorType,start:Math.round(r.startTime),duration:Math.round(r.duration),bytes:r.transferSize};})};
       });
-      console.log('LCP DETAIL',theme,width,attempt,JSON.stringify({element:result.vitals.lcpElement,...timing}));
+      console.log('LCP DETAIL',phase,theme,width,attempt,JSON.stringify({element:result.vitals.lcpElement,...timing}));
+      console.log('SLOW TRACE',phase,theme,width,attempt,JSON.stringify(await trace.snapshot()));
     }
     console.log(
       'AUDIT',
@@ -239,7 +308,7 @@ async function audit(browser, theme, width, attempt) {
     assert.equal(result.buttons.length, 2);
     assert.ok(result.buttons.every((b) => b.height >= 44 && b.disabled === offline));
     assert.ok(result.images.every(Boolean));
-    return {cls:result.vitals.cls,lcp:result.vitals.lcp,theme,width,attempt};
+    return {cls:result.vitals.cls,lcp:result.vitals.lcp,theme,width,attempt,phase};
   } finally {
     await page.close();
   }
@@ -248,34 +317,33 @@ async function audit(browser, theme, width, attempt) {
   fs.mkdirSync(dir, { recursive: true });
   await waitForRelease();
   const browser = await chromium.launch();
-  const cls = [],
-    failed = [];
+  const matrix = [], stress = [], failed = [];
+  const run = async (phase, theme, width, attempt, results) => {
+    try { results.push(await audit(browser, theme, width, attempt, phase)); }
+    catch(e) { failed.push({phase,theme,width,attempt,name:e.name,message:e.message.split('\n')[0]}); console.error('FAIL',phase,theme,width,attempt,e); }
+  };
+  const stressRounds = process.env.KD_DESKTOP_STRESS === '5' ? 5 : 0;
   try {
     for (const theme of themes)
       for (const width of widths)
-        for (let i = 1; i <= 5; i++) {
-          try {
-            cls.push(await audit(browser, theme, width, i));
-          } catch (e) {
-            failed.push([theme, width, i]);
-            console.error('FAIL', theme, width, i, e);
-          }
-        }
+        for (let i = 1; i <= 5; i++) await run('matrix', theme, width, i, matrix);
+    // Repeat the exact desktop retry scenario with fresh browser contexts,
+    // alternating theme to distinguish a scenario failure from network noise.
+    for (let i = 1; i <= stressRounds; i++)
+      for (const theme of themes) await run('desktop-'+i, theme, 1440, 3, stress);
   } finally {
     await browser.close();
   }
-  console.log(
-    'RESULT',
-    revision,
-    cls.length,
-    'passed, max unexpected shift sum',
-    Math.max(...cls.map(v=>v.cls)),
-    'failed',
-    failed,
-  );
-  assert.equal(cls.length, 40);
-  const lcp=cls.map(v=>v.lcp).sort((a,b)=>a-b);
-  console.log('LAB LCP',JSON.stringify({p75:lcp[Math.ceil(lcp.length*.75)-1],max:lcp.at(-1),over2500:cls.filter(v=>v.lcp>2500)}));
+  const stats = values => {
+    if (!values.length) return {passed:0};
+    const lcp=values.map(v=>v.lcp).sort((a,b)=>a-b);
+    return {passed:values.length, maxCLS:Math.max(...values.map(v=>v.cls)),p75:lcp[Math.ceil(lcp.length*.75)-1],maxLCP:lcp.at(-1),over2500:values.filter(v=>v.lcp>2500)};
+  };
+  console.log('DIAGNOSTIC RESULT',JSON.stringify({revision,matrix:stats(matrix),desktopStress:stats(stress),failed}));
+  // No fallback pass or hidden retry. Report and fail on any original or stress failure.
+  assert.equal(matrix.length,40);
+  assert.equal(stress.length,stressRounds*2);
+  assert.equal(failed.length,0);
 })().catch((e) => {
   console.error(e);
   process.exitCode = 1;
