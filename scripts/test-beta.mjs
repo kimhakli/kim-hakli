@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import copy from '../kafadengi-copy.js';
+const {displayStory}=copy;
 
 function check(ok,message){if(!ok)throw Error(message);}
 function section(source,start,end){const a=source.indexOf(start),b=source.indexOf(end,a+start.length);check(a>=0&&b>a,"Missing section "+start);return source.slice(a,b);}
@@ -12,7 +14,11 @@ function compileHtml(html,filename){for(const m of html.matchAll(/<script\b[^>]*
 function testBeta(html,admin){
  const dom=[compileHtml(html,"index"),compileHtml(admin,"admin")];
  const catalog=JSON.parse(section(html,"const cases=[","const labels=").slice("const cases=".length).trim().slice(0,-1));
- check(catalog.length>=20,"Catalog too small");check(new Set(catalog.map(c=>c.id)).size===catalog.length,"Duplicate story");
+ check(catalog.length>=20,"Catalog too small");
+ check(displayStory("Gündemden esinlenen örnek olay: Bir arkadaşın seni arıyor.")==="Bir arkadaşın seni arıyor.","Editorial preamble remained");
+ check(displayStory("Bir arkadaşın seni arıyor.")==="Bir arkadaşın seni arıyor.","Editorial copy changed ordinary story");
+ check(displayStory("Bir görüşme izledin. Konuşmanın tamamı bağımsız doğrulanmadı.")==="Bir görüşme izledin.","Editorial disclaimer remained");
+ check(catalog.every(c=>!/(?:esinlenen örnek|bağımsız doğrulanmadı|gerçek bir uygulama iddiası değil)/iu.test(displayStory(c.story))),"Editorial preamble remained in catalog presentation");check(new Set(catalog.map(c=>c.id)).size===catalog.length,"Duplicate story");
  const day=[...new Set(catalog.map(c=>c.publishedAt))].sort().find(d=>catalog.filter(c=>c.publishedAt<=d).length>=20);
  const pick=new Function("const QUICK_ROUND_SIZE=10;"+section(html,"function chooseQuickRound(","function quickRoundRows(")+"return chooseQuickRound;")();
  const first=pick(catalog,day,()=>false);check(first.length===10,"First round size");check(first.every(c=>c.publishedAt<=day),"Future question selected");check(new Set(first.map(c=>c.id)).size===10,"Duplicate round item");check(first[0].publishedAt===day,"Today's questions not first");
@@ -27,10 +33,10 @@ function testBeta(html,admin){
  const journey=new Function(threshold[0]+section(html,"function journeyProgress(","function updateDiscoveryJourney(")+"return journeyProgress;")();
  for(const count of [0,1,4,9,10,19,20,40])check(journey(count).every(x=>x.remaining===Math.max(0,x.target-count)&&x.reached===(count>=x.target)),"Progress milestone");
  const choice=new Function(section(html,"function shareChoiceLabel(","function socialResultSnapshot(")+"return shareChoiceLabel;")();
- const share=new Function("shareChoiceLabel","dilemmaShareURL",section(html,"function dilemmaSocialText(","async function copyDilemmaShare(")+"return dilemmaSocialText;")(choice,c=>"https://example.invalid/ikilem/"+c.id+"/");
+ const share=new Function("shareChoiceLabel","dilemmaShareURL","kdDisplayStory",section(html,"function dilemmaSocialText(","async function copyDilemmaShare(")+"return dilemmaSocialText;")(choice,c=>"https://example.invalid/ikilem/"+c.id+"/",displayStory);
  let shareVariants=0;
  for(const c of catalog)for(const answer of [null,0,1,2,3]){
- const short=share(c,false,answer),full=share(c,true,answer);check(Array.from(short).length<=240,"X text too long: "+c.id);check(full.includes(c.story)&&full.includes(c.a)&&full.includes(c.b)&&full.includes(c.sourceLabel)&&full.includes("/ikilem/"+c.id+"/"),"Incomplete share: "+c.id);
+ const short=share(c,false,answer),full=share(c,true,answer);check(Array.from(short).length<=240,"X text too long: "+c.id);check(full.includes(displayStory(c.story))&&full.includes(c.a)&&full.includes(c.b)&&full.includes("/ikilem/"+c.id+"/"),"Incomplete share: "+c.id);
  if(answer===null){check(!["A tarafını seçtim.","B tarafını seçtim.","İkisini de haksız buldum.","Bence eksik bilgi var."].some(x=>short.includes(x)),"Private answer included");}else check(short.includes(choice(answer)),"Opt-in answer omitted");shareVariants++;}
  const snapshot=new Function(section(html,"function socialResultSnapshot(","function dilemmaShareSelection(")+"return socialResultSnapshot;")();
  check(snapshot([1,2,3,3],true)===null,"Low sample exposed");check(snapshot([5,3,1,1],false)===null,"Offline result exposed");check(snapshot([5,3,1,1],true).percent.join(",")==="50,30,10,10","Wrong percentages");
@@ -44,7 +50,7 @@ function testBeta(html,admin){
  check(published(catalog,pub.id,day)?.id===pub.id,"Shared published story inaccessible");
  check(!published(catalog,-1,day),"Unknown shared story accepted");
  if(future)check(!published(catalog,future.id,day),"Future shared story exposed");
- const storyPlan=new Function(section(html,"function posterLines(","function posterImage(")+section(html,"function storyPosterPlans(","async function downloadDilemmaStory(")+"return storyPosterPlans;")();
+ const storyPlan=new Function("kdDisplayStory",section(html,"function posterLines(","function posterImage(")+section(html,"function storyPosterPlans(","async function downloadDilemmaStory(")+"return storyPosterPlans;")(displayStory);
  for(const c of catalog){const ctx={font:"",measureText(t){return {width:Array.from(t).length*Number(this.font.match(/(\d+)px/)[1])*.62};}};const p=storyPlan(ctx,c);check(p.title.lines.length*p.title.lineHeight<=240&&p.story.lines.length*p.story.lineHeight<=230&&p.a.lines.length*p.a.lineHeight<=150&&p.b.lines.length*p.b.lineHeight<=150,"Story poster estimated overflow "+c.id);}
  check(html.includes("canvas.width=1080;canvas.height=1920;")&&html.includes("data-story-poster"),"Story format missing");
  check(html.indexOf('id="feed"')<html.indexOf('id="sharedContinue"'),"Shared onboarding before question");

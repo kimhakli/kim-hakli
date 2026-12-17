@@ -50,6 +50,10 @@ const { mock } = require('./browser-fixture.cjs');
     await page.locator('#accountOpen').click();
     await page.locator('#accountClose').click();
     console.log('PASS home and account modal');
+    await page.locator('#feed article.case').first().waitFor({state:'attached'});
+    assert.equal(await page.locator('#feed article.case').first().locator('button.vote').count(),2);
+    assert.equal(await page.locator('#feed button[data-v="2"], #feed button[data-v="3"]').count(),0);
+    console.log('PASS A/B-only voting controls');
     await page.evaluate(() => {
       const ids = cases
         .filter((c) => c.publishedAt <= publicationDay())
@@ -168,6 +172,7 @@ const { mock } = require('./browser-fixture.cjs');
     await page.locator('#consent').check();
     await page.locator('#adult').check();
     await page.locator('#begin').click();
+    assert.equal(await page.locator('#choices button').count(), 2);
     assert.equal(await page.locator('#next').isDisabled(), true);
     for (let i = 0; i < 10; i++) {
       await page.locator('#choices button').first().click();
@@ -178,7 +183,21 @@ const { mock } = require('./browser-fixture.cjs');
     assert.equal(calls.length, 1);
     assert.equal(calls[0].args.p_answers.length, 10);
     console.log('PASS group consent, ten answers and single creation');
-    await page.goto(origin + '/grup.html#00000000-0000-4000-8000-000000000002');
+    const originalGroupHash=await page.evaluate(()=>location.hash);
+    await page.evaluate(()=>{window.testShares=[];window.open=(u)=>{window.testShares.push(u);return null;};});
+    await page.locator('#share').click();
+    await page.locator('#backToGroups').click();
+    await page.locator('#groups button').filter({hasText:'Synthetic group'}).click();
+    await page.locator('#result').waitFor({state:'visible'});
+    assert.equal(await page.evaluate(()=>location.hash), originalGroupHash);
+    await page.locator('#share').click();
+    const shared=await page.evaluate(()=>({urls:window.testShares,creates:testCalls.filter(x=>x.args?.p_action==='create').length}));
+    assert.equal(shared.urls.length,2);
+    assert.equal(shared.urls[0],shared.urls[1]);
+    assert.ok(decodeURIComponent(shared.urls[1]).includes(originalGroupHash));
+    assert.equal(shared.creates,1);
+    console.log('PASS group return, reselect and reshare exact invitation');
+    await page.goto(origin + '/grup.html?test=invite#00000000-0000-4000-8000-000000000002');
     await page.locator('#join').waitFor({ state: 'visible' });
     await page.locator('#nickname').fill('Test member');
     await page.locator('#consent').check();
