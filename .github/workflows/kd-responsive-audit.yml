@@ -27,6 +27,9 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright@1.66.0 axe-core@4.14.1 && npx playwright install --with-deps chromium
       - name: Verify deployed revision and audit 40 independent loads
+        env:
+          # Only the one-time verification branch targets this approved production revision.
+          KD_LIVE_REVISION: ${{ github.ref_name == 'seo/live-audit-2026-12-17' && 'cd79fa5642162c68f86173df388054b7456b3459' || github.sha }}
         run: node tests/responsive-audit.cjs --live
       - uses: actions/upload-artifact@v4
         if: always()
