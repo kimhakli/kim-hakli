@@ -1,31 +1,68 @@
-name: Kafadengi X - first week
+name: Kafadengi social queue (X + TikTok)
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Preview (read only) or schedule
+        description: Preview (read only) or schedule public posts
         required: true
         default: preview
         type: choice
-        options:
-          - preview
-          - schedule
+        options: [preview, schedule]
+  schedule:
+    - cron: '25 8 * * *' # 11:25 Turkey time, refresh next seven days
+  push:
+    branches: [main]
+    paths: ['.github/workflows/buffer-x-week1.yml','scripts/buffer-social*.cjs','tests/buffer-social.test.cjs']
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/buffer-x-week1.yml','scripts/buffer-social*.cjs','tests/buffer-social.test.cjs']
 permissions:
   contents: read
 concurrency:
   group: kafadengi-buffer-x
   cancel-in-progress: false
 jobs:
-  queue:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Check or create X posts
+      - name: Ensure bundled video tools
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf; then
+            sudo apt-get update -qq && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          fi
+      - name: Simulated queue, identity and actual codec test (no secret)
+        env:
+          CHECK_VIDEO: '1'
+          VIDEO_SAMPLE: /tmp/kd-social-sample.mp4
+        run: |
+          node tests/buffer-social.test.cjs
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 /tmp/kd-social-sample.mp4 | grep -x 'h264,720,1280'
+  queue:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Ensure bundled video tools
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf; then
+            sudo apt-get update -qq && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          fi
+      - name: Refresh only Kafadengi X and TikTok queues
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-          BUFFER_MODE: ${{ inputs.mode }}
-        run: node scripts/buffer-x-week1.cjs
+          BUFFER_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'schedule' }}
+        run: node scripts/buffer-social.cjs
