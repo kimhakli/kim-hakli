@@ -20,9 +20,11 @@ async function intercept(page, origin = localOrigin, { realClient = false } = {}
     }
     if (origin !== localOrigin) return route.continue();
     if (url.origin !== origin) return route.abort();
-    return route.fulfill({
-      path: path.join('dist', url.pathname === '/' ? 'index.html' : url.pathname),
-    });
+    // The built public links now use Cloudflare's extensionless canonical routes.
+    const file = /^\/(?:grup|gizlilik|iletisim)$/.test(url.pathname)
+      ? url.pathname + '.html'
+      : url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
+    return route.fulfill({ path: path.join('dist', file) });
   });
 }
 async function scan(page) {

@@ -78,4 +78,5 @@ jobs:
         run: |
           node scripts/build-pages.cjs
           node tests/release-check.cjs
+          node tests/seo-browser.cjs
           node tests/browser-ui.cjs

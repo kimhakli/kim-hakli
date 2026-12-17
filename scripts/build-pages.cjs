@@ -11,12 +11,29 @@ function launchRedirect(id,search){
   try{const key=decodeURIComponent(part.slice(0,pos)),value=decodeURIComponent(part.slice(pos+1));if(Object.prototype.hasOwnProperty.call(allowed,key)&&allowed[key].includes(value)&&!Object.prototype.hasOwnProperty.call(found,key))found[key]=value;}catch(e){}
  }
  const query=Object.keys(allowed).filter(k=>found[k]).map(k=>k+'='+encodeURIComponent(found[k])).join('&');
- return '../../'+(query?'?'+query:'')+'#ikilem-'+id;
+ return '/'+(query?'?'+query:'')+'#ikilem-'+id;
 }
-function preparePreview(content,id){
+// Apply only to the Cloudflare build. Legacy checked-in share pages are left intact.
+function preparePreview(content,id) {
  const old="<script>location.replace('../../#ikilem-"+id+"');</script>";
- const next='<script>const target=('+launchRedirect.toString()+')('+id+',location.search);const link=document.querySelector(\'a[href="../../#ikilem-'+id+'"]\');if(link)link.setAttribute("href",target);location.replace(target);</script>';
- return content.replace(old,next);
+ if(content.split(old).length!==2)throw Error('Unexpected preview template: '+id);
+ const fallback='href="../../#ikilem-'+id+'"';
+ if(content.split(fallback).length!==2)throw Error('Preview vote link missing or duplicated: '+id);
+ // Update the CTA, not the document location. Keep the published story indexable.
+ // Replace unapproved query parameters and fragments in the address bar without a network navigation.
+ const next='<script>const target=('+launchRedirect.toString()+')('+id+',location.search);const link=document.querySelector(\'a[data-kd-vote-link]\');if(link)link.setAttribute("href",target);const clean="/ikilem/'+id+'/"+target.slice(1,target.indexOf("#"));if(location.pathname+location.search+location.hash!==clean)history.replaceState(null,"",clean);</script>';
+ return content.replace(fallback,'data-kd-vote-link href="/#ikilem-'+id+'"')
+  .replace('href="../../assets/favicon.svg"','href="/assets/favicon.svg"')
+  .replace('href="../../kafadengi-ui.css"','href="/kafadengi-ui.css"')
+  .replace(old,next);
+}
+// Cloudflare serves .html files at extensionless routes. Keep built navigation and
+// canonical declarations root-scoped, without changing the legacy source pages.
+function rootPublicHTML(content){
+ return content.replace(/\b(href|src)="\.\/([^"]*)"/g,(_,attr,rel)=>{
+  const clean=attr==='href'?rel.replace(/^(gizlilik|iletisim|grup)\.html(?=$|#|\?)/,'$1'):rel;
+  return attr+'="/'+clean+'"';
+ }).replace(/(<link rel="canonical" href="https:\/\/kafadengi\.app\/(?:gizlilik|iletisim))\.html(">)/g,'$1$2');
 }
 function escapeHTML(v){return String(v).replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));}
 function catalog(html){
@@ -31,7 +48,7 @@ function previewHTML(c,domain){
 }
 function build(root,io=fs,today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())){
  const out=path.join(root,'dist'),domain='https://kafadengi.app/';
- const textFiles=['index.html','robots.txt','ads.txt','gizlilik.html','iletisim.html','grup.html','kafadengi-ui.css','kafadengi-theme.js'];
+ const textFiles=['index.html','robots.txt','ads.txt','gizlilik.html','iletisim.html','grup.html','404.html','kafadengi-ui.css','kafadengi-theme.js'];
  const assets=['assets/bricolage-OFL.txt', 'assets/bricolage-grotesque-latin-standard-normal.woff2', 'assets/bricolage-grotesque-latin-ext-standard-normal.woff2','assets/favicon.svg','assets/social-cover.png','assets/kafadengi-scenes-v1.avif','assets/balcony.webp','assets/flight.webp','assets/cafe.webp','assets/office.webp'];
  for(const rel of [...textFiles,...assets]){
   let current=root;
@@ -48,15 +65,18 @@ function build(root,io=fs,today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europ
  const themeTag='<script src="./kafadengi-theme.js"></script>';
  if(index.split(themeTag).length!==2||/<\/script/i.test(theme))throw Error('Theme bootstrap cannot be inlined safely');
  const home=index.replace(themeTag,()=>'<script id="kd-theme-bootstrap">\n'+theme+'\n</script>');
- const texts=textFiles.map(rel=>({rel,content:rel==='index.html'?home.replace(marker,manifest).replace(/Beta · [^<]+(?=<\/small>)/,'Beta · '+today+' · '+revision):io.readFileSync(path.join(root,rel),'utf8')}));
+ const texts=textFiles.map(rel=>{
+  const content=rel==='index.html'?home.replace(marker,manifest).replace(/Beta · [^<]+(?=<\/small>)/,'Beta · '+today+' · '+revision):io.readFileSync(path.join(root,rel),'utf8');
+  return {rel,content:rel.endsWith('.html')?rootPublicHTML(content):content};
+ });
  texts.push({rel:'version.json',content:JSON.stringify({revision,date:today})});
  texts.push({rel:'_headers',content:'/*\n  Cache-Control: no-cache, must-revalidate\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Referrer-Policy: no-referrer\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n/assets/*\n  Cache-Control: public, max-age=86400\n'});
  for(const c of published)texts.push({rel:'ikilem/'+c.id+'/index.html',content:preparePreview(previewHTML(c,domain),c.id)});
- texts.push({rel:'sitemap.xml',content:'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[domain,...published.map(c=>domain+'ikilem/'+c.id+'/')].map(url=>'  <url><loc>'+url+'</loc></url>').join('\n')+'\n</urlset>\n'});
+ texts.push({rel:'sitemap.xml',content:'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[domain,domain+'gizlilik',domain+'iletisim',...published.map(c=>domain+'ikilem/'+c.id+'/')].map(url=>'  <url><loc>'+url+'</loc></url>').join('\n')+'\n</urlset>\n'});
  io.rmSync(out,{recursive:true,force:true});
  for(const {rel,content} of texts){const dest=path.join(out,rel);io.mkdirSync(path.dirname(dest),{recursive:true});io.writeFileSync(dest,content,'utf8');}
  for(const rel of assets){const dest=path.join(out,rel);io.mkdirSync(path.dirname(dest),{recursive:true});io.copyFileSync(path.join(root,rel),dest);}
  return texts.length+assets.length;
 }
 if(require.main===module)console.log('Cloudflare Pages: '+build(path.resolve(__dirname,'..'))+' public files prepared.');
-module.exports={build,launchRedirect,preparePreview,catalog,previewHTML};
+module.exports={build,launchRedirect,preparePreview,catalog,previewHTML,rootPublicHTML};
