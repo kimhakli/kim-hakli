@@ -272,6 +272,30 @@ async function exercise(engine, width) {
     await details.locator('summary').click();
     await verify('feed');
     await checkHeadlines(page);
+    // Direct friend share is available without opening advanced options or voting.
+    const quickShare = page.locator('#feed .quick-current [data-friend-share]');
+    await quickShare.waitFor({state:'visible'});
+    const quickId=await quickShare.evaluate(el=>Number(el.closest('.case').id.slice(7)));
+    await page.evaluate(()=>{
+      window.testFriendShares=[];window.testFriendVoteCount=Object.keys(votesLocal).length;
+      window.testFriendShareOriginal=Object.getOwnPropertyDescriptor(navigator,'share');
+      Object.defineProperty(navigator,'share',{configurable:true,value:async payload=>{window.testFriendShares.push(payload);}});
+      // A checked advanced option must never leak into the neutral direct action.
+      document.querySelector('#feed .quick-current [data-include-choice]').checked=true;
+    });
+    await quickShare.click();
+    const direct=await page.evaluate(()=>({payload:window.testFriendShares[0],usage:testUsageWrites,advanced:document.querySelector('#feed .quick-current [data-social-panel]').open,votesUnchanged:Object.keys(votesLocal).length===window.testFriendVoteCount}));
+    assert.equal(direct.payload.url,'https://kafadengi.test/ikilem/'+quickId+'/');
+    assert.ok(!/tarafını seçtim|haksız buldum|eksik bilgi var/i.test(direct.payload.text),'Private answer in public friend share');
+    assert.equal(direct.advanced,false,'Direct share opened advanced controls');
+    assert.ok(direct.votesUnchanged,'Direct share changed votes');
+    assert.deepEqual(direct.usage,[],'Share tracked without consent');
+    await page.evaluate(()=>{
+      const old=window.testFriendShareOriginal;
+      if(old)Object.defineProperty(navigator,'share',old);else delete navigator.share;
+      document.querySelector('#feed .quick-current [data-include-choice]').checked=false;
+    });
+    console.log('PASS single-click neutral friend share, no vote or consent changes');
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
     await page.locator('#themeToggle').click();
