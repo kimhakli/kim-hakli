@@ -64,7 +64,14 @@ function build(root,io=fs,today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europ
  const theme=io.readFileSync(path.join(root,'kafadengi-theme.js'),'utf8');
  const themeTag='<script src="./kafadengi-theme.js"></script>';
  if(index.split(themeTag).length!==2||/<\/script/i.test(theme))throw Error('Theme bootstrap cannot be inlined safely');
- const home=index.replace(themeTag,()=>'<script id="kd-theme-bootstrap">\n'+theme+'\n</script>');
+ // Inline the existing shared CSS at its original cascade position for home only.
+ // A slow edge revalidation of this tiny render-blocking stylesheet delayed DCL by 8.88s.
+ // Retain one source file and the same public asset for secondary pages.
+ const css=io.readFileSync(path.join(root,'kafadengi-ui.css'),'utf8');
+ const cssTag='<link rel="stylesheet" href="./kafadengi-ui.css">';
+ const homeCSS=css.replace(/url\(\.\/assets\/([A-Za-z0-9._-]+)\)/g,'url(/assets/$1)');
+ if(index.split(cssTag).length!==2||/<\/style|@import\b|@charset\b/i.test(css)||[...homeCSS.matchAll(/url\s*\([^)]*\)/gi)].some(m=>!/^url\(\/assets\/[A-Za-z0-9._-]+\)$/.test(m[0])||!assets.includes(m[0].slice(5,-1))))throw Error('Shared stylesheet cannot be inlined safely');
+ const home=index.replace(themeTag,()=>'<script id="kd-theme-bootstrap">\n'+theme+'\n</script>').replace(cssTag,()=>'<style id="kd-ui-bootstrap">\n'+homeCSS+'\n</style>');
  const texts=textFiles.map(rel=>{
   const content=rel==='index.html'?home.replace(marker,manifest).replace(/Beta · [^<]+(?=<\/small>)/,'Beta · '+today+' · '+revision):io.readFileSync(path.join(root,rel),'utf8');
   return {rel,content:rel.endsWith('.html')?rootPublicHTML(content):content};

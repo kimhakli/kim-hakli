@@ -11,6 +11,15 @@ assert.equal(index.includes('<script src="./kafadengi-theme.js"></script>'),fals
 assert.ok(index.indexOf('id="kd-theme-bootstrap"')<index.indexOf('<title>'));
 for(const page of ['gizlilik.html','iletisim.html','grup.html'])assert.equal(read(page),rootPublicHTML(fs.readFileSync(page,'utf8')));
 console.log('PASS inline canonical theme without a home-page network dependency');
+const stylesheet=index.match(/<style id="kd-ui-bootstrap">\n([\s\S]*?)\n<\/style>/);
+assert.ok(stylesheet,'Missing inline shared stylesheet');
+const originalCSS=fs.readFileSync('kafadengi-ui.css','utf8');
+assert.equal(stylesheet[1],originalCSS.replace(/url\(\.\/assets\//g,'url(/assets/'));
+assert.equal(read('kafadengi-ui.css'),originalCSS,'Shared CSS asset changed');
+assert.doesNotMatch(index,/<link[^>]*href="[^"]*kafadengi-ui\.css"/i);
+assert.ok(index.indexOf('id="kd-ui-bootstrap"')<index.indexOf('/* Editorial Pop:'));
+for(const page of ['gizlilik.html','iletisim.html','grup.html'])assert.match(read(page),/kafadengi-ui\.css/);
+console.log('PASS inline canonical homepage CSS at original cascade position; secondary CSS unchanged');
 const headers=read('_headers').split('\n/assets/*')[0];
 for(const expected of ['X-Content-Type-Options: nosniff','X-Frame-Options: DENY','Referrer-Policy: no-referrer','Permissions-Policy: camera=(), microphone=(), geolocation=()'])assert.ok(headers.includes(expected),expected);
 for(const forbidden of ['admin.html','.git','.github','docs','scripts','tests','supabase','.env'])assert.ok(!fs.existsSync('dist/'+forbidden),'Unexpected public path: '+forbidden);
