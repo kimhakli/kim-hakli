@@ -6,6 +6,7 @@ function installFixture() {
         session = { user };
       const ok = (data) => Promise.resolve({ data, error: null });
       const listeners = new Set();
+      const testGroups = new Map();
       window.testResetTargets = [];
       window.testPasswordAttempts = 0;
       window.testSignOut = () => {
@@ -92,18 +93,19 @@ function installFixture() {
           window.testCalls.push({ name, args });
           if (name === 'vote_totals') await window.testTotalsGate;
           if (name === 'kafa_group_v1') {
-            if (args.p_action === 'list') return ok([]);
-            if (args.p_action === 'create')
-              return ok({
+            if (args.p_action === 'list') return ok([...testGroups.values()].map(({id,label})=>({id,label})));
+            if (args.p_action === 'create') {
+              const group = {
                 status: 'waiting',
                 id: args.p_id,
                 label: args.p_label,
                 count: 1,
                 owner: true,
                 expires_at: '2030-01-01',
-              });
+              }; testGroups.set(group.id,group); return ok(group);
+            }
             if (args.p_action === 'get')
-              return ok({ status: 'join', label: 'Synthetic invitation', full: false });
+              return ok(testGroups.get(args.p_id)||{ status: 'join', label: 'Synthetic invitation', full: false });
             if (args.p_action === 'join')
               return ok({
                 status: 'ready',
