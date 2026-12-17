@@ -17,7 +17,8 @@ function testBeta(html,admin){
  check(catalog.length>=20,"Catalog too small");
  check(displayStory("Gündemden esinlenen örnek olay: Bir arkadaşın seni arıyor.")==="Bir arkadaşın seni arıyor.","Editorial preamble remained");
  check(displayStory("Bir arkadaşın seni arıyor.")==="Bir arkadaşın seni arıyor.","Editorial copy changed ordinary story");
- check(displayStory("Bir görüşme izledin. Konuşmanın tamamı bağımsız doğrulanmadı.")==="Bir görüşme izledin.","Editorial disclaimer remained");check(new Set(catalog.map(c=>c.id)).size===catalog.length,"Duplicate story");
+ check(displayStory("Bir görüşme izledin. Konuşmanın tamamı bağımsız doğrulanmadı.")==="Bir görüşme izledin.","Editorial disclaimer remained");
+ check(catalog.every(c=>!/(?:esinlenen örnek|bağımsız doğrulanmadı|gerçek bir uygulama iddiası değil)/iu.test(displayStory(c.story))),"Editorial preamble remained in catalog presentation");check(new Set(catalog.map(c=>c.id)).size===catalog.length,"Duplicate story");
  const day=[...new Set(catalog.map(c=>c.publishedAt))].sort().find(d=>catalog.filter(c=>c.publishedAt<=d).length>=20);
  const pick=new Function("const QUICK_ROUND_SIZE=10;"+section(html,"function chooseQuickRound(","function quickRoundRows(")+"return chooseQuickRound;")();
  const first=pick(catalog,day,()=>false);check(first.length===10,"First round size");check(first.every(c=>c.publishedAt<=day),"Future question selected");check(new Set(first.map(c=>c.id)).size===10,"Duplicate round item");check(first[0].publishedAt===day,"Today's questions not first");

@@ -197,7 +197,7 @@ const { mock } = require('./browser-fixture.cjs');
     assert.ok(decodeURIComponent(shared.urls[1]).includes(originalGroupHash));
     assert.equal(shared.creates,1);
     console.log('PASS group return, reselect and reshare exact invitation');
-    await page.goto(origin + '/grup.html#00000000-0000-4000-8000-000000000002');
+    await page.goto(origin + '/grup.html?test=invite#00000000-0000-4000-8000-000000000002');
     await page.locator('#join').waitFor({ state: 'visible' });
     await page.locator('#nickname').fill('Test member');
     await page.locator('#consent').check();
