@@ -13,62 +13,9 @@ const revision = (live ? process.env.GITHUB_SHA : require('../dist/version.json'
 const widths = [320, 390, 768, 1440],
   themes = ['light', 'dark'];
 const dir = 'screenshots';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
 async function waitForRelease() {
   assert.match(revision, /^[a-f0-9]{12}$/);
-  if (!live) return;
-  const files = [
-    'kafadengi-theme.js',
-    'kafadengi-ui.css',
-    'assets/bricolage-grotesque-latin-standard-normal.woff2',
-    'assets/bricolage-grotesque-latin-ext-standard-normal.woff2',
-    'grup.html',
-    'iletisim.html',
-    'gizlilik.html',
-    ...['balcony', 'cafe', 'flight', 'office'].map((name) => 'assets/' + name + '.webp'),
-  ];
-  const fetchFile = async (name) => {
-    const r = await fetch(origin + '/' + name + '?check=' + revision + '-' + Date.now(), {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!r.ok) throw Error(name + ' HTTP ' + r.status);
-    if(name.endsWith('.html')){
-      assert.equal(r.headers.get('x-content-type-options'),'nosniff');
-      assert.equal(r.headers.get('x-frame-options')?.toUpperCase(),'DENY');
-      assert.equal(r.headers.get('referrer-policy'),'no-referrer');
-      const policy=r.headers.get('permissions-policy')||'';
-      for(const feature of ['camera','microphone','geolocation'])assert.match(policy,new RegExp(feature+'\\s*=\\s*\\(\\s*\\)'));
-    }
-    return Buffer.from(await r.arrayBuffer());
-  };
-  for (let attempt = 0; attempt < 36; attempt++) {
-    try {
-      const { revision: actual } = JSON.parse(await fetchFile('version.json'));
-      assert.equal(actual, revision);
-      await Promise.all(
-        files.map(async (name) => {
-          const remote = await fetchFile(name),
-            local = fs.readFileSync(name);
-          // Cloudflare injects its analytics script and rewrites email links in the body.
-          if (name.endsWith('.html')) {
-            assert.equal(
-              remote.toString().split('</head>')[0],
-              local.toString().split('</head>')[0],
-              name + ' head differs',
-            );
-          } else assert.ok(remote.equals(local), name + ' differs from checkout');
-        }),
-      );
-      console.log('DEPLOYED', revision, 'verified theme assets, photos and secondary page heads');
-      return;
-    } catch (e) {
-      console.log('Waiting for deployment', e.message);
-      await sleep(5000);
-    }
-  }
-  throw Error('Could not verify ' + revision);
+  if (live) await require('./verify-release.cjs').verifyRelease(origin,revision,fetch);
 }
 function observe(theme) {
   localStorage.setItem('kafadengi_theme_v1', theme);
