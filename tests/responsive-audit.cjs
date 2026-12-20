@@ -3,6 +3,8 @@
 const { chromium } = require('playwright');
 const { intercept, scan, profile, localOrigin } = require('./browser-ui.cjs');
 const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
 const assert = require('node:assert/strict');
 const live = process.argv.includes('--live');
 const origin = live ? 'https://kafadengi.app' : localOrigin;
@@ -18,6 +20,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitForRelease() {
   assert.match(revision, /^[a-f0-9]{12}$/);
   if (!live) return;
+  // Cloudflare deploys the generated dist tree, including SEO path rewrites.
+  require('../scripts/build-pages.cjs').build(root);
   const files = [
     'kafadengi-theme.js',
     'kafadengi-ui.css',
@@ -29,7 +33,8 @@ async function waitForRelease() {
     ...['balcony', 'cafe', 'flight', 'office'].map((name) => 'assets/' + name + '.webp'),
   ];
   const fetchFile = async (name) => {
-    const r = await fetch(origin + '/' + name + '?check=' + revision + '-' + Date.now(), {
+    const route = name.endsWith('.html') ? name.slice(0, -5) : name;
+    const r = await fetch(origin + '/' + route + '?check=' + revision + '-' + Date.now(), {
       cache: 'no-store',
       signal: AbortSignal.timeout(12000),
     });
@@ -50,7 +55,7 @@ async function waitForRelease() {
       await Promise.all(
         files.map(async (name) => {
           const remote = await fetchFile(name),
-            local = fs.readFileSync(name);
+            local = fs.readFileSync(path.join(root, 'dist', name));
           // Cloudflare injects its analytics script and rewrites email links in the body.
           if (name.endsWith('.html')) {
             assert.equal(
@@ -58,7 +63,7 @@ async function waitForRelease() {
               local.toString().split('</head>')[0],
               name + ' head differs',
             );
-          } else assert.ok(remote.equals(local), name + ' differs from checkout');
+          } else assert.ok(remote.equals(local), name + ' differs from built output');
         }),
       );
       console.log('DEPLOYED', revision, 'verified theme assets, photos and secondary page heads');

@@ -80,3 +80,10 @@ jobs:
           node tests/release-check.cjs
           node tests/seo-browser.cjs
           node tests/browser-ui.cjs
+      - name: Read-only live audit of the approved SEO revision
+        if: github.event_name == 'pull_request' && github.head_ref == 'fix/live-audit-built-output'
+        env:
+          BASE_RELEASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          test "$BASE_RELEASE" = "cd79fa5642162c68f86173df388054b7456b3459"
+          GITHUB_SHA="$BASE_RELEASE" node tests/responsive-audit.cjs --live
