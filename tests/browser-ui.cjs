@@ -628,8 +628,8 @@ async function exercise(engine, width) {
 async function galleryCheck() {
   const browser=await chromium.launch();
   try {
-    for(const width of [390,1280]){
-      const page=await browser.newPage({viewport:{width,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
+    for(const width of [390,1280,320]){
+      const page=await browser.newPage({viewport:{width,height:width===320?568:844},reducedMotion:'reduce',serviceWorkers:'block'});
       await intercept(page);
       await page.goto(localOrigin);
       await page.waitForFunction(()=>ownVotesReady);
