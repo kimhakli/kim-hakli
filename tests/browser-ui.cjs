@@ -339,6 +339,7 @@ async function exercise(engine, width) {
     }
     // Verify that the actual export models follow the visible privacy controls,
     // including the final state after a quick series of changes.
+    await page.locator('#portraitShareOpen').click();
     await page.locator('.portrait-options summary').click();
     const peer = page.locator('#portraitIncludePeer'), values = page.locator('#portraitIncludeValues');
     await peer.check();
@@ -544,7 +545,16 @@ async function exercise(engine, width) {
     assert.equal(await page.locator('#portraitShareOpen').isVisible(), true);
     assert.equal(await page.locator('#portraitQuickContinue').isVisible(), true);
     assert.equal(await page.locator('#portraitQuickInvite').isVisible(), false);
-    assert.equal(await page.evaluate(()=>document.getElementById('portraitQuickActions').compareDocumentPosition(document.getElementById('portraitPreview')) & Node.DOCUMENT_POSITION_FOLLOWING), 4);
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+    assert.equal(await page.locator('#socialShare').isVisible(), false);
+    const bounds = await page.locator('#portraitQuickContinue').boundingBox();
+    assert.ok(bounds.y + bounds.height <= (await page.locator('.section-nav').boundingBox()).y, 'continue above navigation');
+    await page.locator('#portraitShareOpen').click();
+    assert.equal(await page.locator('#portraitShareOpen').getAttribute('aria-expanded'), 'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#socialShare').isVisible(), false);
+    await page.locator('#portraitShareOpen').click();
+
     assert.equal(await page.evaluate(()=>document.getElementById('portraitPeerSummary').textContent.includes(historicalPeer(currentPortrait)[0])), true);
     await page.waitForFunction(()=>['story','post'].every(f=>{const e=portraitExports.get(f);return e?.ready&&e.model.peer?.name===historicalPeer(currentPortrait)[0]}));
     const format = page.locator('#portraitFormat');
@@ -615,9 +625,34 @@ async function exercise(engine, width) {
     await browser.close();
   }
 }
+async function galleryCheck() {
+  const browser=await chromium.launch();
+  try {
+    for(const width of [390,1280,320]){
+      const page=await browser.newPage({viewport:{width,height:width===320?568:844},reducedMotion:'reduce',serviceWorkers:'block'});
+      await intercept(page);
+      await page.goto(localOrigin);
+      await page.waitForFunction(()=>ownVotesReady);
+      await profile(page,5);
+      await page.evaluate(()=>{document.querySelector('#portraitDetails').open=false;window.scrollTo({top:0,behavior:'instant'})});
+      const img=await page.locator('#portraitPreview').boundingBox();
+      const button=await page.locator('#portraitQuickContinue').boundingBox();
+      console.log('Card geometry',width,img,button);
+      if(process.env.GITHUB_HEAD_REF==='design/kartim-gallery-20261218'){
+        const data=(await page.screenshot({type:'jpeg',quality:68})).toString('base64');
+        for(let i=0;i<data.length;i+=6000)console.log('CARD-FIXTURE-'+width+' '+data.slice(i,i+6000));
+      }
+      assert.ok(width>=760?img.x+img.width<=button.x:img.y+img.height<=button.y);
+      assert.ok(button.y+button.height<780);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      await page.close();
+    }
+  } finally {await browser.close()}
+}
 module.exports = { intercept, scan, profile, localOrigin, checkHeadlines };
 if (require.main === module)
   (async () => {
+    await galleryCheck();
     for (const engine of [webkit, chromium])
       for (const width of [320, 390]) await exercise(engine, width);
   })().catch((e) => {
