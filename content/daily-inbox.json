@@ -1,85 +1,85 @@
 {
-  "date": "2026-12-16",
+  "date": "2026-12-20",
   "questions": [
     {
       "region": "turkiye",
       "cat": "aile",
-      "tag": "Evde konuşulan dil",
-      "title": "Çocuğun evde Türkçe yerine daha rahat olduğu dili konuşuyor. Israr eder misin?",
-      "story": "Dünya Türk Dili Ailesi Günü mesajından esinlenen örnek olay: Yurt dışında büyüyen çocuğun aile büyükleriyle Türkçe konuşabiliyor ama evde çoğunlukla yaşadığı ülkenin dilini kullanıyor. Türkçeyi unutmamasını istiyorsun; o ise evde dil kuralı olmasını istemiyor.",
-      "a": "Evde Türkçeyi konuşma konusunda anlaşalım; aile bağları ve dili korumak için düzenli pratik önemli.",
-      "b": "Evde istediği dili konuşsun; Türkçeyi zorunluluk değil, keyifli ortak etkinliklerle yaşatalım.",
-      "sourceLabel": "Millî Eğitim Bakanlığı · 15 Aralık 2026",
-      "sourceUrl": "https://www.meb.gov.tr/bakan-tekinden-15-aralik-dunya-turk-dili-ailesi-gunu-mesaji/haber/42848/tr",
+      "tag": "Ücretsiz atölye",
+      "title": "Çocuğun ücretsiz atölyeye ikinci kez katılmak istiyor. Yer ayırtır mısın?",
+      "story": "Kadıköy'deki sınırlı kontenjanlı çocuk atölyesinden esinlenen örnek: Çocuğun geçen hafta çok eğlenmiş. Yeni atölyede sadece on yer var ve henüz hiç katılmamış aileler de başvuruyor.",
+      "a": "Yeniden başvururum. Çocuğum bu etkinliği seviyor, başvuru hakkımız herkesle aynı.",
+      "b": "Bu kez beklerim. İlk defa katılacak çocuklara da fırsat vermek isterim.",
+      "sourceType": "Gündem kaynağı · Örnek olay",
+      "sourceLabel": "Kadıköy Belediyesi · 18 Aralık 2026",
+      "sourceUrl": "https://hkckm.kadikoy.bel.tr/Etkinlik/Detay/duyu-sanat-atolyesi-39",
       "traits": [
-        "harmony",
-        "autonomy"
-      ],
-      "sourceType": "Gündem kaynağı · Örnek olay"
+        "autonomy",
+        "fairness"
+      ]
     },
     {
       "region": "turkiye",
-      "cat": "günlük hayat",
-      "tag": "Sokak hayvanları",
-      "title": "Apartmanın yanındaki hayvan besleme noktası taşınsın mı?",
-      "story": "Antalya'daki hayvan besleme alanlarına ilişkin tartışmadan esinlenen örnek olay: Apartmanın arka bahçesi yanında sahipsiz kediler için kurulan mama noktası bazı komşuları rahatsız ediyor. Daha uzakta uygun bir alan var, ancak beslemeye düzenli gelen gönüllülerin işi zorlaşacak.",
-      "a": "Burada kalsın; düzenli temizliği ve çevreyi rahatsız etmeyecek bir düzeni birlikte sağlayalım.",
-      "b": "Uygun yeni noktaya taşıyalım; gönüllüler ve komşular için daha sürdürülebilir bir çözüm kuralım.",
-      "sourceLabel": "Medyascope / Antalya Kent Haber · 15 Aralık 2026",
-      "sourceUrl": "https://medyascope.tv/2026/12/15/il-hayvanlari-koruma-kurulu-toplantisi-oncesi-basin-aciklamasi-duzenlendi-sira-kedilere-mi-geldi/",
+      "cat": "arkadaşlık",
+      "tag": "Farklı gelenekler",
+      "title": "Arkadaşın hiç kutlamadığın bir bayramın festivaline davet etti. Gider misin?",
+      "story": "Alanya Noel Pazarı'ndan esinlenen örnek: Yakın arkadaşın kendi kültüründe özel olan bir etkinliğe seni de çağırdı. Senin ailen bu günü kutlamıyor; arkadaşın sadece birlikte vakit geçirmek istiyor.",
+      "a": "Giderim. Bir geleneği tanımak, onu benimsemek zorunda olduğum anlamına gelmez.",
+      "b": "Nazikçe daveti geri çevirir, başka bir gün birlikte bir şey yapmayı öneririm.",
+      "sourceType": "Gündem kaynağı · Örnek olay",
+      "sourceLabel": "Alanya Belediyesi · 19 Aralık 2026",
+      "sourceUrl": "https://www.alanya.bel.tr/api/news/128699/pdf#page=1",
       "traits": [
         "empathy",
-        "harmony"
-      ],
-      "sourceType": "Gündem kaynağı · Örnek olay"
+        "boundaries"
+      ]
     },
     {
       "region": "turkiye",
-      "cat": "günlük hayat",
-      "tag": "Okulda ücretsiz yemek",
-      "title": "Okulda ücretsiz sabah çorbası herkese mi verilmeli?",
-      "story": "Bünyan'daki öğrencilere ücretsiz çorba projesinden esinlenen örnek olay: Okulunda ücretsiz sabah çorbası başlatılacak. Bütçe tüm öğrencilere haftada iki gün veya maddi desteğe ihtiyacı olan öğrencilere her gün yetecek.",
-      "a": "Herkese haftada iki gün verelim; hiçbir öğrenci ayrı tutulmasın.",
-      "b": "Her gün desteğe ihtiyaç duyan öğrencilere verelim; sınırlı bütçe en çok ihtiyaç olana ulaşsın.",
-      "sourceLabel": "Habertürk / İHA · 15 Aralık 2026",
-      "sourceUrl": "https://yerel-haberler.haberturk.com/kayseri-haberleri/bunyan-belediyesinden-ogrencilere-ucretsiz-corba-ikrami-119552655",
+      "cat": "aile",
+      "tag": "Marka baskısı",
+      "title": "Çocuğun okulda dışlanmamak için pahalı bir marka ayakkabı istiyor.",
+      "story": "Çocuklarda gösteriş ve marka baskısına ilişkin 12 Aralık tarihli düzenlemeden esinlenen örnek: Evdeki ayakkabısı sağlam. Ama sınıftaki arkadaşları aynı markayı giyiyor, çocuğun da aralarına katılmak istiyor. Alabilecek durumdasın ama buna gerçekten ihtiyacı yok.",
+      "a": "Bu sefer alırım. Kendini grubun dışında hissetmesi benim için ayakkabının fiyatından daha önemli.",
+      "b": "Almam. Arkadaşlık için belli bir markaya ihtiyaç duymadığını birlikte konuşuruz.",
+      "sourceType": "Gündem kaynağı · Örnek olay",
+      "sourceLabel": "Resmî Gazete · 12 Aralık 2026",
+      "sourceUrl": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261212.pdf#page=5",
       "traits": [
-        "fairness",
-        "empathy"
-      ],
-      "sourceType": "Gündem kaynağı · Örnek olay"
-    },
-    {
-      "region": "dunya",
-      "cat": "iş",
-      "tag": "Mesleki eğitim ücreti",
-      "title": "Yeni zorunlu meslek eğitimini çalışan mı, şirket mi ödemeli?",
-      "story": "İngiltere'nin taksi şoförlerine yönelik yeni eğitim standartları önerisinden esinlenen örnek olay: Bir taksi şirketinde çalışıyorsun. Meslekte kalmak için yeni bir eğitim gerekiyor; belge kişiye ait olacak ve başka bir şirkette de geçerli olacak. Şirketin eğitim ücretini kimin karşılaması gerektiğini tartışıyor.",
-      "a": "Şirket karşılasın; mevcut işin gerektirdiği yeni eğitim masrafı çalışana yüklenmemeli.",
-      "b": "Çalışan karşılasın; belge kişisel ve gelecekte başka işlerde de kullanılabilecek bir yeterlilik.",
-      "sourceLabel": "Birleşik Krallık Ulaştırma Bakanlığı · 15 Aralık 2026",
-      "sourceUrl": "https://www.gov.uk/government/news/passenger-protections-boosted-in-taxi-and-private-hire-vehicle-licensing-shake-up",
-      "traits": [
-        "fairness",
+        "empathy",
         "autonomy"
-      ],
-      "sourceType": "Gündem kaynağı · Örnek olay"
+      ]
     },
     {
       "region": "dunya",
       "cat": "günlük hayat",
-      "tag": "Yıl sonu teşekkürü",
-      "title": "Yıl sonu teşekkür hediyesini eskiden çalışan kişiye mi, yeni çalışana mı verirsin?",
-      "story": "ABD'de yıl sonu bahşişleri ve eski hizmet çalışanları hakkındaki bir haberden esinlenen örnek olay: Yıl boyunca mahallende çalışan temizlik görevlisi kasımda başka bir işe geçti. Her yıl verdiğin küçük teşekkür hediyesini bu yıl ya uzun süredir tanıdığın eski çalışana ya da onun yerine gelen kişiye verebiliyorsun.",
-      "a": "Eski çalışana veririm; teşekkürüm yıl boyunca verdiği emeğe karşılık.",
-      "b": "Yeni çalışana veririm; hizmeti artık o veriyor, bu geleneği onunla sürdürmek isterim.",
-      "sourceLabel": "CBS Philadelphia · 15 Aralık 2026",
-      "sourceUrl": "https://www.cbsnews.com/philadelphia/news/lower-moreland-pennsylvania-holiday-cards-tipping/?intcid=CNR-01-0623",
+      "tag": "Grev günü",
+      "title": "Kütüphane çalışanları grevde ama bina açık. Yine de gider misin?",
+      "story": "British Library çalışanlarının grevinden esinlenen örnek: Yarın teslim edeceğin bir ödev için kütüphaneye ihtiyacın var. Bazı bölümler açık, ancak grevdeki çalışanlara da hak veriyorsun.",
+      "a": "Açık olan hizmeti kullanırım. Kendi teslim tarihimi kaçırmadan da çalışanların taleplerini destekleyebilirim.",
+      "b": "Grev günü gitmem. Biraz daha zahmetli olsa da başka bir çalışma yeri bulurum.",
+      "sourceType": "Gündem kaynağı · Örnek olay",
+      "sourceLabel": "ITV News · 19 Aralık 2026",
+      "sourceUrl": "https://www.itv.com/news/london/2026-12-19/british-library-staff-stage-first-of-two-strikes",
       "traits": [
-        "fairness",
+        "autonomy",
         "harmony"
-      ],
-      "sourceType": "Gündem kaynağı · Örnek olay"
+      ]
+    },
+    {
+      "region": "dunya",
+      "cat": "ilişki",
+      "tag": "İlk buluşma",
+      "title": "İlk buluşmada kahve yerine birlikte market alışverişi yapmayı önerdi.",
+      "story": "ABD'de markette tanışma üzerine çıkan haberden esinlenen örnek: Bir süredir mesajlaştığın kişi cumartesi alışverişini birlikte yapmayı, sonra orada bir şeyler yemeyi teklif etti. Hem orijinal hem de biraz sıradışı geliyor.",
+      "a": "Kabul ederim. Günlük hayatta nasıl biri olduğunu görmek güzel bir tanışma şekli olabilir.",
+      "b": "İlk buluşmada birbirimize ayrılmış bir saat isterim. Başka bir plan öneririm.",
+      "sourceType": "Gündem kaynağı · Örnek olay",
+      "sourceLabel": "ConsumerAffairs · 18 Aralık 2026",
+      "sourceUrl": "https://www.consumeraffairs.com/news/forget-tinder-is-costco-the-new-place-to-find-love-121826.html",
+      "traits": [
+        "nuance",
+        "boundaries"
+      ]
     }
   ]
 }
