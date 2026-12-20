@@ -132,7 +132,8 @@ async function audit(browser, theme, width, attempt) {
           .map((e) => e.complete && e.naturalWidth > 0),
         headerHeight: document.querySelector('.header').offsetHeight,
         fontsReady: document.fonts.check('800 24px "Bricolage Grotesque"', 'İlk Pusulan'),
-        fits: visible(title) && inside(title, hero) && inside(hero, card),
+        fits: visible(title) && visible(hero) && inside(title, card) && inside(hero, card) &&
+          title.getBoundingClientRect().bottom <= hero.getBoundingClientRect().top + 1,
         retry: visible(document.getElementById('voteLoadRetry')),
       };
     });
