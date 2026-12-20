@@ -56,7 +56,9 @@ function testBeta(html,admin){
  check(html.indexOf('id="feed"')<html.indexOf('id="sharedContinue"'),"Shared onboarding before question");
 
 
- const portrait=new Function(threshold[0]+section(html,"const traitInfo=","const votesLocal=")+section(html,"const profilePairs=","const additionalPeers=")+section(html,"function historicalPeer(","function peerCollection(")+section(html,"function posterLines(","function posterImage(")+section(html,"const portraitAccents=","function clearPortraitCache(")+"return {portraitExportModel,portraitCardLayout,personaDetails,profilePairs};")();
+ const portrait=new Function(threshold[0]+section(html,"const traitInfo=","const votesLocal=")+section(html,"const profilePairs=","const additionalPeers=")+section(html,"function historicalPeer(","function peerCollection(")+section(html,"function posterLines(","function posterImage(")+section(html,"const portraitAccents=","function clearPortraitCache(")+"return {portraitExportModel,portraitCardLayout,personaDetails,profilePairs,pairQuotes,tieCard};")();
+ const cards=[...Object.values(portrait.personaDetails),...Object.entries(portrait.profilePairs).map(([k,title])=>[title,portrait.pairQuotes[k]]),[portrait.tieCard.title,portrait.tieCard.quote]];
+ for(const i of [0,1])check(cards.length===37&&cards.every(c=>c[i]?.trim())&&new Set(cards.map(c=>c[i])).size===37,"Each card needs a unique title and quote");
  const keys=Object.keys(portrait.personaDetails);let portraitCombinations=0;
  function testPortrait(p){for(const format of ["story","post"])for(const values of [true,false])for(const peer of [true,false]){
  const m=portrait.portraitExportModel(p,{format,values,peer});check(!!m,"Valid portrait rejected");check(m.width===1080&&m.height===(format==="post"?1350:1920),"Portrait format");
@@ -66,9 +68,9 @@ function testBeta(html,admin){
  check(l.titleY+l.title.lines.length*l.title.lineHeight<=l.artY&&l.quoteY+l.quote.lines.length*l.quote.lineHeight<=l.valuesY&&l.contentBottom<=l.footerY-57&&l.footerY+130<=m.height,"Portrait estimated overflow");
  portraitCombinations++;
  }}
- for(const top of keys)for(const second of [null,...keys.filter(k=>k!==top)]){const ranked=second?[top,second]:[top],title=second?portrait.profilePairs[[top,second].sort().join("|")]:portrait.personaDetails[top][0];check(!!title,"Portrait pair title missing");testPortrait({title,quote:portrait.personaDetails[top][1],total:second?10:5,top,ranked,scores:second?{[top]:7,[second]:3}:{[top]:5},stage:second?"Gelişen portre":"İlk izlenim",privateNote:"PRIVATE_TEST",email:"PRIVATE_TEST"});}
- testPortrait({title:"Çok Yönlü Kaşif",quote:"Her ikilemin kendi cevabı var.",top:"empathy",tie:true,total:5,ranked:["empathy","autonomy","critical","fairness","nuance"],scores:{empathy:1,autonomy:1,critical:1,fairness:1,nuance:1},stage:"İlk izlenim"});
- testPortrait({title:"Çok Yönlü Kaşif",quote:"Her ikilemin kendi cevabı var.",top:"empathy",tie:true,total:96,ranked:keys,scores:Object.fromEntries(keys.map(k=>[k,12])),stage:"Geniş portre"});
+ for(const top of keys)for(const second of [null,...keys.filter(k=>k!==top)]){const ranked=second?[top,second]:[top],title=second?portrait.profilePairs[[top,second].sort().join("|")]:portrait.personaDetails[top][0];check(!!title,"Portrait pair title missing");testPortrait({title,quote:second?portrait.pairQuotes[[top,second].sort().join("|")]:portrait.personaDetails[top][1],total:second?10:5,top,ranked,scores:second?{[top]:7,[second]:3}:{[top]:5},stage:second?"Gelişen portre":"İlk izlenim",privateNote:"PRIVATE_TEST",email:"PRIVATE_TEST"});}
+ testPortrait({...portrait.tieCard,top:"empathy",tie:true,total:5,ranked:["empathy","autonomy","critical","fairness","nuance"],scores:{empathy:1,autonomy:1,critical:1,fairness:1,nuance:1},stage:"İlk izlenim"});
+ testPortrait({...portrait.tieCard,top:"empathy",tie:true,total:96,ranked:keys,scores:Object.fromEntries(keys.map(k=>[k,12])),stage:"Geniş portre"});
  check(portrait.portraitExportModel({total:4})===null,"Portrait generated below threshold");
 
  check(html.indexOf('id="feed"')<html.indexOf('id="discoveryJourney"')&&html.indexOf('id="feed"')<html.indexOf('id="feedOptions"'),"First question displaced by secondary content");
