@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const live = process.argv.includes('--live');
 const origin = live ? 'https://kafadengi.app' : localOrigin;
-const revision = (live ? process.env.GITHUB_SHA : require('../dist/version.json').revision)?.slice(
+const revision = (live ? (process.env.KD_LIVE_REVISION || process.env.GITHUB_SHA) : require('../dist/version.json').revision)?.slice(
   0,
   12,
 );
@@ -18,6 +18,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitForRelease() {
   assert.match(revision, /^[a-f0-9]{12}$/);
   if (!live) return;
+  // Verify the actual Pages build output, not legacy checked-in HTML paths.
+  process.env.CF_PAGES_COMMIT_SHA = revision;
+  require('../scripts/build-pages.cjs').build(require('node:path').resolve(__dirname, '..'));
   const files = [
     'kafadengi-theme.js',
     'kafadengi-ui.css',
@@ -50,7 +53,7 @@ async function waitForRelease() {
       await Promise.all(
         files.map(async (name) => {
           const remote = await fetchFile(name),
-            local = fs.readFileSync(name);
+            local = fs.readFileSync('dist/' + name);
           // Cloudflare injects its analytics script and rewrites email links in the body.
           if (name.endsWith('.html')) {
             assert.equal(
