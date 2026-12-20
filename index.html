@@ -1757,8 +1757,8 @@ function portraitCardLayout(ctx,m,address){
  const title=posterTextPlan(ctx,m.title,960,210,98,40,850),quote=posterTextPlan(ctx,'“'+m.quote+'”',920,140,52,27,600);
  const peer=m.peer?posterTextPlan(ctx,m.peer.name,720,68,39,23,800):null;
  const url=posterTextPlan(ctx,address,900,45,32,20,750);
- const titleY=top+94,artY=titleY+210,quoteY=story?1210:893,valuesY=quoteY+144,peerY=valuesY+(m.values.length?82:0);
- return {top,title,quote,peer,url,artY,titleY,quoteY,valuesY,peerY,footerY,contentBottom:peerY};
+ const titleY=top+94,artY=titleY+210,quoteY=story?1180:842,valuesY=quoteY+144,peerY=valuesY+(m.values.length?82:0);
+ return {top,title,quote,peer,url,artY,titleY,quoteY,valuesY,peerY,footerY,contentBottom:peerY+(m.peer?74:0)};
 }
 // A screen-printed character. Face shape and expression follow the primary
 // value, while the second value changes the colour of the sneakers.
@@ -1828,7 +1828,7 @@ function paintPortraitCard(g,m,layout,art){
   g.fillStyle=ink;g.textAlign='left';g.font='550 34px system-ui';g.fillText('Fikirdaşın',195,cy-22);
   g.textAlign='right';g.font='800 39px system-ui';g.fillText(m.peer.name,988,cy-25,590);
  }
- g.textAlign='center';g.fillStyle=ink;g.font='550 29px system-ui';g.fillText(m.total+' cevap   /   '+address,540,footerY+46,930);
+ g.textAlign='center';g.fillStyle=ink;g.font='550 29px system-ui';g.fillText(m.total+' cevap   /   '+url.lines.join(' '),540,footerY+46,930);
 }
 function isCurrentPortraitEntry(entry){return !!entry&&portraitExports.get(entry.model.format)===entry;}
 function syncPortraitShareUI(){
