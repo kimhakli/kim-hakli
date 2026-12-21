@@ -8,7 +8,11 @@ async function verifyRelease(origin,revision,fetch,attempts=36) {
   assert.match(revision, /^[a-f0-9]{12}$/);
   const root = path.resolve(__dirname, '..');
   require('../scripts/build-pages.cjs').build(root);
+  const photos = fs.readdirSync(path.join(root,'dist','assets'))
+    .filter(name=>/^(?:story-|kd-)\S+\.webp$/.test(name))
+    .map(name=>'assets/'+name);
   const files = [
+    ...photos,
     'kafadengi-theme.js',
     'kafadengi-ui.css',
     'assets/bricolage-grotesque-latin-standard-normal.woff2',
@@ -37,8 +41,8 @@ async function verifyRelease(origin,revision,fetch,attempts=36) {
     try {
       const { revision: actual } = JSON.parse(await fetchFile('version.json'));
       assert.equal(actual, revision);
-      await Promise.all(
-        files.map(async (name) => {
+      for(let offset=0;offset<files.length;offset+=6) await Promise.all(
+        files.slice(offset,offset+6).map(async (name) => {
           const remote = await fetchFile(name),
             local = fs.readFileSync(path.join(root,'dist',name));
           // Cloudflare injects its analytics script and rewrites email links in the body.
@@ -51,7 +55,7 @@ async function verifyRelease(origin,revision,fetch,attempts=36) {
           } else assert.ok(remote.equals(local), name + ' differs from build');
         }),
       );
-      console.log('DEPLOYED', revision, 'verified theme assets, photos and secondary page heads');
+      console.log('DEPLOYED', revision, 'verified theme assets, photos and secondary page heads', photos.length, 'editorial WebPs matched byte for byte');
       return;
     } catch (e) {
       console.log('Waiting for deployment', e.message);
