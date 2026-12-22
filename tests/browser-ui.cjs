@@ -230,13 +230,16 @@ async function exercise(engine, width) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await intercept(page);
-    // The home page must start and keep working even when the old theme URL is unavailable.
+    // The home page must start and keep working even when the old theme URL and shared CSS are unavailable.
     let themeRequests = 0;
     const blockHomeTheme = route => {
       themeRequests++;
       return route.abort();
     };
     await page.route('**/kafadengi-theme.js', blockHomeTheme);
+    let styleRequests = 0;
+    const blockHomeCSS = route => { styleRequests++; return route.abort(); };
+    await page.route('**/kafadengi-ui.css', blockHomeCSS);
     let scans = 0;
     async function verify(label) {
       const metrics = await page.evaluate(() => [
@@ -271,6 +274,7 @@ async function exercise(engine, width) {
     assert.ok(await details.evaluate((e) => e.open), 'late totals collapsed an open story');
     await details.locator('summary').click();
     await verify('feed');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kd-page').trim()), '#f6f5fb');
     await checkHeadlines(page);
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
@@ -285,8 +289,13 @@ async function exercise(engine, width) {
     await page.emulateMedia({ colorScheme: 'light' });
     await verify('dark on light OS');
     assert.equal(themeRequests,0,'Home depends on external theme script');
-    // Secondary pages still load the shared theme asset; remove only this scoped fault injection.
+    assert.equal(styleRequests,0,'Home depends on render-blocking external stylesheet');
+    assert.equal(await page.locator('#kd-ui-bootstrap').count(),1);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kd-page').trim()), '#13121d');
+    console.log('PASS no external shared CSS request in both themes', engine.name(), width);
+    // Secondary pages still load the shared assets; remove only these scoped fault injections.
     await page.unroute('**/kafadengi-theme.js', blockHomeTheme);
+    await page.unroute('**/kafadengi-ui.css', blockHomeCSS);
     for (const [opener, id] of [
       ['accountOpen', 'accountModal'],
       ['openSubmit', 'modal'],
