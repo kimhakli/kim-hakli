@@ -100,3 +100,14 @@ if(typeof module!=='undefined'&&require.main===module){
     console.log(passed+' Kafa Uyumu regression checks passed.');
   }).catch(e=>{console.error(e);process.exitCode=1;});
 }
+
+{
+ const fs=require('node:fs'),assert=require('node:assert/strict');
+ const source=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+ const invite=new Function(source.slice(source.indexOf('function inviteText('),source.indexOf('function refreshInvitePreview('))+'return inviteText;')();
+ for(let n=0;n<=10;n++)assert.ok(invite(String(n)).includes(n+'/10'));
+ for(const invalid of ['','11','-1','8&uyum=private'])assert.equal(invite(invalid),invite(''));
+ const score=source.slice(source.indexOf('async function shareMatchScore'),source.indexOf('function drawMatchCard'));
+ assert.ok(score.includes("publicShareURL()+'#matchPanel'")&&!score.includes('matchToken'));
+ console.log('PASS optional invitation prediction and public result link');
+}
