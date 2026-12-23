@@ -55,7 +55,7 @@ function fixture({denyUpload=false,wrong=false,brokenLive=false,hideStory=null}=
 (async()=>{
  let f=fixture();
  const preview=await run({rows,key:'synthetic',mode:'preview',now,fetcher:f.fetcher,makeVideo:()=>{throw Error('Preview rendered video');}});
- assert.deepEqual(preview.errors,[]);assert.equal(f.posts['x-test'].length,0);assert.equal(f.posts['tt-test'].length,0);assert.ok(!f.calls.some(x=>x.url.includes('uploads.buffer')));
+ assert.equal(preview.reelsConnection,'not_connected');assert.deepEqual(preview.errors,[]);assert.equal(f.posts['x-test'].length,0);assert.equal(f.posts['tt-test'].length,0);assert.ok(!f.calls.some(x=>x.url.includes('uploads.buffer')));
  const scheduled=await run({rows,key:'synthetic',mode:'schedule',now,fetcher:f.fetcher,makeVideo:()=>Buffer.from('fake test only')});
  assert.deepEqual(scheduled.errors,[]);assert.equal(f.posts['x-test'].length,x.length);assert.equal(f.posts['tt-test'].length,tt.length);
  const again=await run({rows,key:'synthetic',mode:'schedule',now,fetcher:f.fetcher,makeVideo:()=>{throw Error('Duplicate upload');}});

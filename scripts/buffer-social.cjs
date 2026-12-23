@@ -38,7 +38,7 @@ function xText(c){
  if(Array.from(text.replace(/https?:\/\/\S+/g,'x'.repeat(23))).length>270)throw Error('X text too long');
  return text;
 }
-function tiktokText(c){return (openers[c.id]||c.title)+'\n\nSen hangisisin, A mı B mi? #Kafadengi #İkilem\n'+campaignLink(c,'tiktok');}
+function tiktokText(c){return (openers[c.id]||c.title)+'\n\nArkadaşına sormadan önce tahmin et. A mı der, B mi? 👀\n10 ikilemde kaçta kaç? kafadengi.app → Arkadaş #Kafadengi #İkilem\n'+campaignLink(c,'tiktok');}
 const normalized=t=>String(t||'').replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').trim();
 function hasStory(posts,c,text){
  return posts.some(p=>{
@@ -125,7 +125,10 @@ async function run({rows,key,mode='preview',fetcher=fetch,now=Date.now(),makeVid
  const xml=await mapResponse.text(),publicIds=new Set([...xml.matchAll(/<loc>https:\/\/kafadengi\.app\/ikilem\/(\d+)\/<\/loc>/g)].map(m=>Number(m[1])));
  if(!publicIds.size)throw Error('Live sitemap missing public dilemmas');
  const liveRows=rows.filter(c=>publicIds.has(c.id));
- const result={mode,channels:{},errors:[]};
+ const instagram=channels.filter(c=>c.service==='instagram');
+ const reelsConnection=!instagram.length?'not_connected':instagram.length!==1?'ambiguous':
+   ['isDisconnected','isLocked','isQueuePaused'].every(k=>instagram[0][k]===false)?'connected':'unavailable';
+ const result={mode,reelsConnection,channels:{},errors:[]};
  for(const service of ['x','tiktok']){
   const channel=selected[service],item=result.channels[service]={planned:[],verified:[],created:[]};
   try{
