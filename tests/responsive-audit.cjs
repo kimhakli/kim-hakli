@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 const { intercept, scan, profile, localOrigin } = require('./browser-ui.cjs');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
+const {LCP_BUDGET_MS, lcpReport, assertLcpBudget} = require('./browser-perf.cjs');
 const live = process.argv.includes('--live');
 const origin = live ? 'https://kafadengi.app' : localOrigin;
 const revision = (live ? process.env.GITHUB_SHA : require('../dist/version.json').revision)?.slice(
@@ -138,7 +139,7 @@ async function audit(browser, theme, width, attempt) {
       };
     });
     const delta = Math.abs((await feedTop()) - loading);
-    if(result.vitals.lcp>2500){
+    if(result.vitals.lcp>LCP_BUDGET_MS){
       const timing=await page.evaluate(()=>{
         const n=performance.getEntriesByType('navigation')[0];
         return {navigation:n&&{responseStart:n.responseStart,responseEnd:n.responseEnd,domContentLoaded:n.domContentLoadedEventEnd,loadEnd:n.loadEventEnd},slowResources:performance.getEntriesByType('resource').sort((a,b)=>b.duration-a.duration).slice(0,8).map(r=>{const u=new URL(r.name);return {host:u.hostname,path:u.origin===location.origin?u.pathname:'(external)',type:r.initiatorType,start:Math.round(r.startTime),duration:Math.round(r.duration),bytes:r.transferSize};})};
@@ -219,8 +220,11 @@ async function audit(browser, theme, width, attempt) {
     failed,
   );
   assert.equal(cls.length, 40);
-  const lcp=cls.map(v=>v.lcp).sort((a,b)=>a-b);
-  console.log('LAB LCP',JSON.stringify({p75:lcp[Math.ceil(lcp.length*.75)-1],max:lcp.at(-1),over2500:cls.filter(v=>v.lcp>2500)}));
+  const report = lcpReport(cls, widths);
+  const {p75, max, over2500} = report.overall;
+  console.log('LAB LCP', JSON.stringify({p75, max, over2500}));
+  console.log('LAB LCP BY WIDTH', JSON.stringify(report.byWidth));
+  assertLcpBudget(report);
 })().catch((e) => {
   console.error(e);
   process.exitCode = 1;
