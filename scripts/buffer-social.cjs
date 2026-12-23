@@ -1,13 +1,13 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
-const {displayStory}=require('../kafadengi-copy.js');
+
 const {eligible,renderVideo}=require('./buffer-social-video.cjs');
 const q=JSON.stringify;
 const SITE='https://kafadengi.app';
 const HANDLE='kafadengiapp';
 const ACTIVE=new Set(['scheduled','sending','needs_approval']);
 const ALL=['draft','needs_approval','scheduled','sending','sent','error'];
-const PRIORITY=[74,71,88,61,90,83,57,89,62,75,96,69,84,70,87,55,58,59,63,65,77,78,79,81,85,86,91,92,93,94,95,56,60,64,66,67,68,72,73,76,80,82];
+const PRIORITY=[121,84,79,81,69,74,61,71,88,90,83,57,89,62,75,96,70,87,55,58,59,63,65,77,78,85,86,91,92,93,94,95,56,60,64,66,67,68,72,73,76,80,82];
 const todayTR=(at)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(at));
 const dayPlus=(day,n)=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 const publicLink=id=>SITE+'/ikilem/'+id+'/';
@@ -21,14 +21,24 @@ function readStories(html){
  }
  return rows;
 }
+// Short, story-specific openers. Never include a user's vote in campaign copy.
+const openers={
+ 121:'“Kahve yerine beraber markete gidelim mi?”\n\nİlk buluşma için iyi fikir mi, romantizmin sonu mu? 🛒',
+ 84:'“Sen bekârsın, yılbaşı vardiyasını sen alsan?”\n\nSıra kimdeyse o mu kalmalı, bu kez çocuklu olanlara mı öncelik verilmeli?',
+ 79:'En yakın arkadaşın sana bir kazak almış. Tam da hiç giymeyeceğin türden. Değişim fişi cebinde.\n\nÖnce ona söyler misin?',
+ 81:'Sabah evden çıktınız. Akşama kadar tek mesaj yok.\n\n“İşi vardır” mı dersin, “Bir nasılsın yazmak bu kadar mı zor” mu?',
+ 69:'Otobüste birinin bütün aile meselelerini öğrendin. Hâlâ hoparlörde.\n\nUyarır mısın, birkaç durak daha bekler misin?',
+ 74:'Üçü de yakın arkadaşın. Buluştuklarını Instagram’dan öğrendin.\n\nÇağırsalar gitmeyecektin belki. Yine de alınır mısın?',
+ 61:'Dört konser biletini sen aldın. Biri son anda vazgeçti. Bilet de satılmadı.\n\nO bir biletin parasını kim öder?'
+};
+const campaignLink=(c,source)=>publicLink(c.id)+'?utm_source='+source+'&utm_medium=organic_social&utm_campaign=launch';
 function xText(c){
- const tail='\nSen olsan? '+publicLink(c.id);
- const candidates=[c.title+'\nA: '+c.a+'\nB: '+c.b+tail,c.title+'\n'+displayStory(c.story)+tail,c.title+tail];
- const fit=candidates.find(t=>Array.from(t.replace(/https:\/\/\S+/g,'x'.repeat(23))).length<=280);
- if(!fit)throw Error('X text too long');
- return fit;
+ const tail='\n\nOyunu ver, sonucu gör → '+campaignLink(c,'x');
+ const text=(openers[c.id]||c.title)+tail;
+ if(Array.from(text.replace(/https?:\/\/\S+/g,'x'.repeat(23))).length>270)throw Error('X text too long');
+ return text;
 }
-function tiktokText(c){return c.title+'\nSen olsan A mı, B mi? Kafadengi’de oy ver: '+publicLink(c.id)+' #Kafadengi #İkilem';}
+function tiktokText(c){return (openers[c.id]||c.title)+'\n\nSen hangisisin, A mı B mi? #Kafadengi #İkilem\n'+campaignLink(c,'tiktok');}
 const normalized=t=>String(t||'').replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').trim();
 function hasStory(posts,c,text){
  return posts.some(p=>{
@@ -121,6 +131,9 @@ async function run({rows,key,mode='preview',fetcher=fetch,now=Date.now(),makeVid
   try{
    if(channel.isDisconnected!==false||channel.isLocked!==false||channel.isQueuePaused!==false)throw Error('Channel disconnected, locked, paused, or state unknown');
    const posts=await getPosts(channel.id);item.existing=posts.length;
+   // Public campaign receipts only. Do not log other items, account details or captions.
+   item.calendar=posts.filter(p=>p.dueAt&&Date.parse(p.dueAt)>=now-7*86400000)
+     .map(p=>({day:todayTR(p.dueAt),status:p.status,story:Number(p.text?.match(/kafadengi\.app\/(?:ikilem\/|#ikilem-)(\d+)/)?.[1])})).filter(p=>p.story);
    const existingErrors=posts.filter(p=>p.status==='error'&&p.dueAt&&Date.parse(p.dueAt)>now-7*86400000);
    item.recentErrors=existingErrors.map(p=>p.id);
    const planned=plan(liveRows,posts,service,now);item.planned=planned.map(p=>({story:p.c.id,dueAt:p.dueAt,text:p.text}));

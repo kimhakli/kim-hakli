@@ -69,3 +69,11 @@ function fixture({denyUpload=false,wrong=false,brokenLive=false,hideStory=null}=
   const video=renderVideo(tt[0].c);const output=process.env.VIDEO_SAMPLE||'/tmp/kd-social-sample.mp4';fs.writeFileSync(output,video);console.log('PASS actual 15s video rendered: '+video.length+' bytes, story '+tt[0].c.id);
  }
 })().catch(e=>{console.error(e);process.exitCode=1;});
+for(const [service,picks] of [['x',x],['tiktok',tt]]){
+ for(const pick of picks){
+  const u=new URL(pick.text.match(/https:\/\/\S+/)[0]);
+  assert.equal(u.origin+u.pathname,publicLink(pick.c.id));
+  assert.equal(u.search,'?utm_source='+service+'&utm_medium=organic_social&utm_campaign=launch');
+  assert.equal(require('../scripts/build-pages.cjs').launchRedirect(pick.c.id,u.search+'&token=discard'),'/'+u.search+'#ikilem-'+pick.c.id);
+ }
+}

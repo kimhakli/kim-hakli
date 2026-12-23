@@ -35,14 +35,19 @@ assert.deepEqual(manifest, ids);
 const sitemap = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 assert.deepEqual(sitemap, [domain, domain+'gizlilik', domain+'iletisim', ...ids.map((id) => domain + 'ikilem/' + id + '/')]);
 assert.deepEqual(fs.readdirSync('dist/ikilem').sort(), ids.map(String).sort());
+const scenes=JSON.parse(index.match(/const editorialCards=(.*);/)[1]);
 for (const story of published) {
   const id = story.id,
     url = domain + 'ikilem/' + id + '/';
+  const photo=scenes[id]?.asset ? "assets/"+scenes[id].asset+".webp" : "assets/social-cover.png";
+  assert.ok(fs.existsSync("dist/"+photo));
   const html = read('ikilem/' + id + '/index.html');
   for (const tag of [
     '<link rel="canonical" href="' + url + '">',
     '<meta property="og:url" content="' + url + '">',
-    '<meta property="og:image" content="' + domain + 'assets/social-cover.png">',
+    '<meta property="og:image" content="' + domain + photo + '">',
+    '<meta name="twitter:image" content="' + domain + photo + '">',
+    'src="/' + photo + '"',
     'href="/#ikilem-' + id + '"',
   ])
     assert.ok(html.includes(tag), id + ' missing ' + tag);
