@@ -91,7 +91,11 @@ function installFixture() {
         },
         async rpc(name, args) {
           window.testCalls.push({ name, args });
-          if (name === 'vote_totals') await window.testTotalsGate;
+          if (name === 'vote_totals') {
+            await window.testTotalsGate;
+            if(window.testTotalsFailure) return {data:null,error:{message:'Synthetic totals unavailable'}};
+            if(window.testVoteTotals) return ok(window.testVoteTotals);
+          }
           if (name === 'kafa_group_v1') {
             if (args.p_action === 'list') return ok([...testGroups.values()].map(({id,label})=>({id,label})));
             if (args.p_action === 'create') {

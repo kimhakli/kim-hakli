@@ -123,6 +123,12 @@ const { mock } = require('./browser-fixture.cjs');
     await swipe();
     await page.waitForFunction(() => testVotes.length === 1);
     assert.equal(await page.evaluate(() => testVotes[0].choice), 0);
+    const continueButton = card.locator('[data-quick-continue]');
+    await continueButton.waitFor({state:'visible'});
+    await page.waitForTimeout(1000); // former auto-advance deadline has passed
+    assert.equal(await card.getAttribute('id'), beforeId);
+    assert.equal(await card.locator('.results.visible').isVisible(), true);
+    await continueButton.click();
     await page.waitForFunction(
       (id) => document.querySelector('#feed .quick-current')?.id !== id,
       beforeId,
@@ -131,11 +137,16 @@ const { mock } = require('./browser-fixture.cjs');
       await page.evaluate(() => testCalls.filter((x) => x.table === 'secure_votes').length),
       2,
     );
-    console.log('PASS touch swipe retry saves once and advances');
+    console.log('PASS touch swipe retry saves once, retains result and advances explicitly');
     async function checkSwipe(direction) {
       const id = await card.getAttribute('id');
       const count = await page.evaluate(() => testVotes.length);
       await swipe(direction);
+      if(await page.evaluate(()=>period==='quick'&&!quickRound?.friendGoal)){
+        await card.locator('[data-quick-continue]').waitFor({state:'visible'});
+        assert.equal(await card.getAttribute('id'),id);
+        await card.locator('[data-quick-continue]').click();
+      }
       await page.waitForFunction((id) => document.querySelector('#feed .quick-current')?.id !== id, id);
       const saved = await page.evaluate(() => testVotes);
       assert.equal(saved.length, count + 1);
@@ -143,7 +154,7 @@ const { mock } = require('./browser-fixture.cjs');
       assert.equal(saved.at(-1).choice, direction === 1 ? 1 : 0);
     }
     await checkSwipe(1);
-    console.log('PASS right swipe saves B and advances');
+    console.log('PASS right swipe saves B and advances explicitly');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.evaluate(() => {
       const ids = cases
