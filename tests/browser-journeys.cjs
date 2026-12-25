@@ -199,6 +199,10 @@ const { mock } = require('./browser-fixture.cjs');
     await page.locator('#adult').check();
     await page.locator('#begin').click();
     assert.equal(await page.locator('#choices button').count(), 2);
+    assert.equal(await page.locator('.hero').isVisible(),false,'group introduction must not repeat during the quiz');
+    assert.ok(await page.locator('#editIdentity').isVisible(),'identity editing remains available');
+    assert.ok((await page.locator('#choices button').first().boundingBox()).height>=44,'group answer touch target');
+
     assert.equal(await page.locator('#next').isDisabled(), true);
     for (let i = 0; i < 10; i++) {
       await page.locator('#choices button').first().click();
