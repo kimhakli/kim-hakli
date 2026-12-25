@@ -656,7 +656,9 @@ async function exercise(engine, width) {
     if(compassState.actual.ready){
       await compass.locator('.kd-compass-dot').waitFor({state:'visible'});
       assert.equal(await compass.locator('.kd-compass-dot').count(),1);
-      await compass.locator('summary').click();
+      assert.doesNotMatch(await compass.innerText(), /[+−-]100/);
+      assert.equal(await compass.locator('.kd-compass-legend').isVisible(),false);
+      await compass.locator('.kd-compass-friends summary').click();
       await compass.locator('input[aria-label="Paylaşılan Pusula kodu"]').fill(compassState.code);
       await compass.locator('input.kd-compass-alias').fill('Test arkadaşı');
       await compass.getByRole('button',{name:'Ekle',exact:true}).click();

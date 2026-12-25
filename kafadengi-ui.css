@@ -83,7 +83,7 @@
 .kd-info .back{background:var(--kd-action);color:var(--kd-action-ink)}
 
 /* Two-axis Pusula: shared by the personal, round and group views. */
-.kd-compass{max-width:510px;margin:20px auto;padding:clamp(12px,3vw,22px);border:1px solid var(--kd-line,#ded9ed);border-radius:20px;background:var(--kd-paper,#fff);color:var(--kd-ink,#211c31);text-align:left;min-width:0;overflow-wrap:anywhere}
+.kd-compass{max-width:510px;margin:20px auto;padding:clamp(12px,3vw,22px);background:var(--kd-paper,#fff);color:var(--kd-ink,#211c31);text-align:left;min-width:0;overflow-wrap:anywhere}
 .kd-compass .kd-compass-title{margin:0 0 4px;font-size:clamp(22px,5vw,30px);letter-spacing:-.04em;line-height:1.15}
 .kd-compass .kd-compass-intro,.kd-compass .kd-compass-note{margin:6px 0 10px;color:var(--kd-muted,#5f546f);font-size:13px;line-height:1.45}
 .kd-compass .kd-compass-current{font-size:20px;font-weight:800;margin:12px 0 8px;line-height:1.2}
@@ -97,12 +97,12 @@
 .kd-compass-dot span{display:grid;place-items:center;width:24px;height:24px;border:2px solid white;border-radius:50%;background:var(--point-color);color:#fff;font-size:12px;font-weight:800;box-shadow:0 1px 6px #0005}
 .kd-compass-dot[aria-pressed=true]{z-index:2}.kd-compass-dot[aria-pressed=true] span{outline:2px solid #342060;outline-offset:1px}
 .kd-compass-horizontal{display:flex;justify-content:space-between;gap:10px;font-size:11px;font-weight:700;line-height:1.3;margin-top:6px}.kd-compass-horizontal span:last-child{text-align:right}
-.kd-compass .kd-compass-selected{font-size:13px;font-weight:700;min-height:36px;margin:8px 0;line-height:1.4}
-.kd-compass-legend{display:grid;gap:4px;margin:8px 0}.kd-compass-legend-row{display:flex;align-items:center;gap:5px}
+.kd-compass .kd-compass-selected{font-size:17px;font-weight:700;min-height:36px;margin:8px 0;line-height:1.4}
+.kd-compass [hidden]{display:none!important}.kd-compass-legend{display:grid;gap:4px;margin:8px 0}.kd-compass-legend-row{display:flex;align-items:center;gap:5px}
 .kd-compass .kd-compass-person,.kd-compass .kd-compass-remove,.kd-compass .kd-compass-button{min-height:44px;border:1px solid var(--kd-line,#ded9ed);border-radius:10px;padding:8px 12px;margin:0;background:var(--kd-soft,#f1ecff);color:var(--kd-ink,#211c31);font:700 13px/1.25 system-ui,sans-serif;box-shadow:none;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
-.kd-compass .kd-compass-person{flex:1;min-width:0;text-align:left;border-left:5px solid var(--point-color)}.kd-compass .kd-compass-person[aria-pressed=true]{border-color:var(--point-color);outline:1px solid var(--point-color)}
+.kd-compass .kd-compass-person{flex:1;min-width:0;text-align:left;}.kd-compass .kd-compass-person[aria-pressed=true]{border-color:currentColor;outline:1px solid currentColor}
 .kd-compass .kd-compass-remove{flex:0 0 auto}
-.kd-compass-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.kd-compass-actions{display:grid;margin-top:8px}
 .kd-compass .kd-compass-actions button:first-child{background:var(--kd-action,#382267);color:var(--kd-action-ink,#fff)}
 .kd-compass .kd-compass-status{font-size:13px;margin:4px 0;color:var(--kd-ink,#211c31)}
 .kd-compass .kd-compass-status:empty{display:none}
@@ -110,7 +110,7 @@
 .kd-compass-compare summary{display:flex;align-items:center;min-height:44px;font-weight:700;cursor:pointer;list-style:auto}
 .kd-compass-compare summary::after{content:'+';margin-left:auto;font-size:20px}.kd-compass-compare[open] summary::after{content:'−'}
 .kd-compass-form .kd-compass-alias{grid-column:1/-1}
-.kd-compass-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.kd-compass-form{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
 .kd-compass input{width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid var(--kd-line,#ded9ed);border-radius:10px;background:var(--kd-paper,#fff);color:var(--kd-ink,#211c31);font:16px/1.2 system-ui,sans-serif}
 .kd-compass button:focus-visible,.kd-compass input:focus-visible,.kd-compass summary:focus-visible{outline:3px solid #795bc5;outline-offset:2px}
 @media(max-width:360px){.kd-compass-actions{grid-template-columns:1fr}.kd-compass{padding:10px}.kd-compass-quadrant{padding:4px}}
