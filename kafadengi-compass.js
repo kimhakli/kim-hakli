@@ -91,13 +91,13 @@ function render(container,options){
  panel.append(node('h3','kd-compass-title','Pusulan'),node('p','kd-compass-intro',scope==='T'?'Aynı 10 grup ikileminde karar eğilimlerin.':'İkilemlerdeki seçimlerin iki eksende nerede buluşuyor?'));
  const summary=node('p','kd-compass-current',own?region(own):point?'Pusula için biraz daha cevap gerekiyor.':'Kendi konumun henüz burada yok.');
  panel.append(summary);
- if(!own)panel.append(node('p','kd-compass-note',point?point.n+' / 10 puanlamaya uygun cevap · her eksende en az 3 ilgili cevap gerekiyor.':'Konumunu kaydettiğin oturumda kodunu paylaşabilirsin.'));
- const chart=node('div','kd-compass-chart'),vertical=node('div','kd-compass-pole','İlke odaklı'),plot=node('div','kd-compass-plot');plot.setAttribute('role','group');plot.setAttribute('aria-label','Dört bölgeli Pusula grafiği, -100 ile +100');
+ if(!own)panel.append(node('p','kd-compass-note',point?(point.n<10?point.n+' / 10':String(point.n))+' puanlamaya uygun cevap · her eksende en az 3 ilgili cevap gerekiyor.':'Konumunu kaydettiğin oturumda kodunu paylaşabilirsin.'));
+ const chart=node('div','kd-compass-chart'),vertical=node('div','kd-compass-pole','İlke odaklı +100'),plot=node('div','kd-compass-plot');plot.setAttribute('role','group');plot.setAttribute('aria-label','Dört bölgeli Pusula grafiği, -100 ile +100');
  const quadrants=node('div','kd-compass-quadrants');
  titles.forEach((t,i)=>{const q=node('div','kd-compass-quadrant',t);q.style.backgroundColor=colors[i];quadrants.append(q);});plot.append(quadrants);
  const dots=node('div','kd-compass-dots');plot.append(dots);
  const horizontal=node('div','kd-compass-horizontal');horizontal.append(node('span','','Bireysel özgürlük −100'),node('span','','Toplumsal uyum +100'));
- chart.append(vertical,plot,horizontal,node('div','kd-compass-pole','Duruma göre'));panel.append(chart);
+ chart.append(vertical,plot,horizontal,node('div','kd-compass-pole','Duruma göre −100'));panel.append(chart);
  const selected=node('p','kd-compass-selected');selected.setAttribute('aria-live','polite');const legend=node('div','kd-compass-legend');panel.append(selected,legend);
  function redraw(){
   dots.replaceChildren();legend.replaceChildren();

@@ -302,11 +302,21 @@ const { mock } = require('./browser-fixture.cjs');
     await page
       .locator('#matchResult canvas[aria-label*="Aynı kafa"][aria-label*="80"]')
       .waitFor({ state: 'visible' });
-    await page.locator('#matchResult details summary').click();
+    await page.locator('#matchResult > details > summary').click();
     assert.ok(
       (await page.locator('#matchResult .match-readable').innerText()).includes('8 aynı, 2 farklı'),
     );
     console.log('PASS match 9/10 gate and result');
+    const matchCompass=page.locator('#matchResult .kd-compass');
+    assert.equal(await matchCompass.locator('.kd-compass-dot').count(),0,'Legacy non-A/B answers must not create a point');
+    const matchCode=await page.evaluate(()=>KDCompass.encode(KDCompass.score(Array.from({length:10},(_,i)=>({id:112+i,choice:i%2})))));
+    await matchCompass.locator('summary').click();
+    await matchCompass.locator('input[aria-label="Paylaşılan Pusula kodu"]').fill(matchCode);
+    await matchCompass.getByRole('button',{name:'Ekle',exact:true}).click();
+    assert.equal(await matchCompass.locator('.kd-compass-dot').count(),1);
+    assert.match(await matchCompass.locator('.kd-compass-selected').innerText(),/Arkadaş 1/);
+    console.log('PASS friend code comparison without inferring missing private answers');
+
     const stale = await page.evaluate(async () => {
       matchHistoryRows = [{id: matchToken, status: 'completed', same_count: 8, created_at: new Date().toISOString()}];
       renderMatchHistory();
