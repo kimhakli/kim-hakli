@@ -516,6 +516,13 @@ async function exercise(engine, width) {
     const card = page.locator('#feed .quick-current');
     const answered = new Set();
     assert.equal(await page.evaluate(()=>quickRound.ids.length),10);
+    assert.equal(await page.locator('#firstCardProgress').isVisible(),false);
+    assert.equal(await page.locator('#nextAnswerGoal').isVisible(),false);
+    assert.equal(await card.locator('.kd-focus-progress progress').getAttribute('value'),'0');
+    const choices=await card.locator('.side.vote').all();
+    const choiceBoxes=await Promise.all(choices.map(c=>c.boundingBox()));
+    assert.ok(choiceBoxes[1].y>=choiceBoxes[0].y+choiceBoxes[0].height,'stacked mobile choices');
+    assert.ok(choiceBoxes.every(b=>b.height>=48),'mobile touch targets');
     for (let n = 0; n < 5; n++) {
       const id = await card.getAttribute('id');
       assert.ok(!answered.has(id), 'repeated card ' + id);
@@ -526,6 +533,8 @@ async function exercise(engine, width) {
         .tap();
       await card.locator('[data-quick-continue]').waitFor({state:'visible'});
       assert.equal(await card.getAttribute('id'),id);
+      assert.equal(await card.locator('.kd-focus-progress progress').getAttribute('value'),String(n+1));
+      assert.match(await card.locator('.kd-choice-insight').innerText(),/Bu kararın:/);
       if(n===0){
         await page.waitForTimeout(900);
         assert.equal(await card.getAttribute('id'),id);
@@ -627,11 +636,29 @@ async function exercise(engine, width) {
     assert.equal(await page.evaluate(()=>testVotes.length),10);
     await page.locator('#quickRoundOutcome').waitFor({state:'visible'});
     assert.match(await page.locator('#quickRoundSummary').innerText(),/10 \/ 10/);
+    const resultImage=page.locator('#quickRoundImage');
+    await resultImage.waitFor({state:'visible'});
+    await resultImage.evaluate(img=>img.decode());
+    assert.equal(await page.evaluate(()=>roundImageEntry.model.total),10);
+    assert.equal(await page.evaluate(()=>roundImageEntry.model.peer),null);
+    assert.ok(await page.evaluate(()=>roundImageEntry.blob.size>1000));
+    assert.deepEqual(await resultImage.evaluate(img=>[img.naturalWidth,img.naturalHeight]),[1080,1350]);
+    const imagePayload=await page.evaluate(async()=>{
+      Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+      Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.roundCardPayload=data;}});
+      await shareRoundImage();
+      return {files:window.roundCardPayload.files.map(f=>({name:f.name,type:f.type,size:f.size})),keys:Object.keys(window.roundCardPayload)};
+    });
+    assert.deepEqual(imagePayload.keys,['files']);
+    assert.equal(imagePayload.files[0].name,'kafadengi-10-karar.png');
+    assert.equal(imagePayload.files[0].type,'image/png');
+    assert.ok(imagePayload.files[0].size>1000);
+
     const payload=await page.evaluate(async()=>{
       window.roundShare=null;
       Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.roundShare=data;}});
       await shareQuickRound();
-      return {shared:window.roundShare,owner:roundOwner,title:currentPortrait.title,usage:testUsageWrites};
+      return {shared:window.roundShare,owner:roundOwner,title:roundPortrait().title,usage:testUsageWrites};
     });
     assert.match(payload.shared.text,/10 ikilemi/);
     assert.ok(payload.shared.text.includes(payload.title));
