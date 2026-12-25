@@ -76,6 +76,21 @@ const { mock } = require('./browser-fixture.cjs');
     await page.locator('.historical-peer').waitFor({ state: 'visible' });
     assert.ok(await page.locator('.historical-peer').innerText());
     console.log('PASS Pusula 4/5 and visible historical companion');
+    // Known, isolated saved decisions: ensure the profile chart is real and does not alter the portrait.
+    const profileQuadrant=await page.evaluate(()=>{
+      const original={...votesLocal};
+      for(const id of Object.keys(votesLocal))delete votesLocal[id];
+      for(let id=112;id<=121;id++)votesLocal[id]={choice:id%2,createdAt:new Date().toISOString()};
+      buildProfile();
+      const p=KDCompass.score(Object.entries(votesLocal).map(([id,v])=>({id:Number(id),choice:v.choice})));
+      const actual=document.querySelector('#profileCompass .kd-compass-current')?.textContent;
+      const count=document.querySelectorAll('#profileCompass .kd-compass-dot').length;
+      for(const id of Object.keys(votesLocal))delete votesLocal[id];Object.assign(votesLocal,original);buildProfile();
+      return {ready:p.ready,expected:KDCompass.region(p),actual,count};
+    });
+    assert.equal(profileQuadrant.ready,true);assert.equal(profileQuadrant.actual,profileQuadrant.expected);assert.equal(profileQuadrant.count,1);
+    console.log('PASS profile quadrant from saved decisions while preserving existing portrait');
+
     await page.evaluate(() => startQuickRound({ fresh: true }));
     const card = page.locator('#feed .quick-current');
     await card.waitFor({ state: 'visible' });
@@ -194,6 +209,24 @@ const { mock } = require('./browser-fixture.cjs');
     assert.equal(calls.length, 1);
     assert.equal(calls[0].args.p_answers.length, 10);
     console.log('PASS group consent, ten answers and single creation');
+    const groupCompass=page.locator('#groupCompass');
+    await groupCompass.locator('.kd-compass-dot').waitFor({state:'visible'});
+    assert.equal(await groupCompass.locator('.kd-compass-dot').count(),1);
+    const peerCode=await page.evaluate(()=>KDCompass.encode(KDCompass.score(QUESTIONS.map(q=>({id:q.id,choice:1})),'T')));
+    await groupCompass.locator('summary').click();
+    await groupCompass.locator('input[aria-label="Paylaşılan Pusula kodu"]').fill(peerCode);
+    await groupCompass.getByRole('button',{name:'Ekle',exact:true}).click();
+    assert.equal(await groupCompass.locator('.kd-compass-dot').count(),2);
+    assert.match(await groupCompass.locator('.kd-compass-selected').innerText(),/Arkadaş 1/);
+    assert.ok(await groupCompass.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    // Exercise the actual PNG button (without a network or real native share).
+    await page.evaluate(()=>{Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.compassPayload=data;}});});
+    await groupCompass.getByRole('button',{name:'Pusula kartını paylaş'}).click();
+    await page.waitForFunction(()=>window.compassPayload?.files?.length===1);
+    const image=await page.evaluate(async()=>{const f=window.compassPayload.files[0],b=await createImageBitmap(f);return [f.name,f.type,f.size,b.width,b.height,Object.keys(window.compassPayload)];});
+    assert.equal(image[0],'kafadengi-pusulam.png');assert.equal(image[1],'image/png');assert.ok(image[2]>1000);assert.deepEqual(image.slice(3),[1080,1350,['files']]);
+    console.log('PASS group quadrant, opt-in comparison, mobile layout and actual PNG share');
+
     const originalGroupHash=await page.evaluate(()=>location.hash);
     await page.evaluate(()=>{window.testShares=[];window.open=(u)=>{window.testShares.push(u);return null;};});
     await page.locator('#share').click();
@@ -201,6 +234,7 @@ const { mock } = require('./browser-fixture.cjs');
     await page.locator('#groups button').filter({hasText:'Synthetic group'}).click();
     await page.locator('#result').waitFor({state:'visible'});
     assert.equal(await page.evaluate(()=>location.hash), originalGroupHash);
+    assert.equal(await groupCompass.locator('.kd-compass-dot').count(),1);
     await page.locator('#share').click();
     const shared=await page.evaluate(()=>({urls:window.testShares,creates:testCalls.filter(x=>x.args?.p_action==='create').length}));
     assert.equal(shared.urls.length,2);
@@ -241,6 +275,8 @@ const { mock } = require('./browser-fixture.cjs');
         $('result').hidden, $('status').querySelector('button')?.textContent];
     });
     assert.deepEqual(groupState, ['', '', false, false, 0, '', '', 0, 0, false, true, 'Yenile']);
+    assert.equal(await page.locator('#groupCompass').locator('.kd-compass-dot').count(),0);
+    assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).filter(k=>k.startsWith('kd_group_compass_v1:')).length),0);
     console.log('PASS delayed group refresh after sign-out');
     await page.goto(origin + '/');
     await page.waitForFunction(() => typeof ownVotesReady !== 'undefined' && ownVotesReady);
@@ -266,11 +302,21 @@ const { mock } = require('./browser-fixture.cjs');
     await page
       .locator('#matchResult canvas[aria-label*="Aynı kafa"][aria-label*="80"]')
       .waitFor({ state: 'visible' });
-    await page.locator('#matchResult details summary').click();
+    await page.locator('#matchResult > details > summary').click();
     assert.ok(
       (await page.locator('#matchResult .match-readable').innerText()).includes('8 aynı, 2 farklı'),
     );
     console.log('PASS match 9/10 gate and result');
+    const matchCompass=page.locator('#matchResult .kd-compass');
+    assert.equal(await matchCompass.locator('.kd-compass-dot').count(),0,'Legacy non-A/B answers must not create a point');
+    const matchCode=await page.evaluate(()=>KDCompass.encode(KDCompass.score(Array.from({length:10},(_,i)=>({id:112+i,choice:i%2})))));
+    await matchCompass.locator('summary').click();
+    await matchCompass.locator('input[aria-label="Paylaşılan Pusula kodu"]').fill(matchCode);
+    await matchCompass.getByRole('button',{name:'Ekle',exact:true}).click();
+    assert.equal(await matchCompass.locator('.kd-compass-dot').count(),1);
+    assert.match(await matchCompass.locator('.kd-compass-selected').innerText(),/Arkadaş 1/);
+    console.log('PASS friend code comparison without inferring missing private answers');
+
     const stale = await page.evaluate(async () => {
       matchHistoryRows = [{id: matchToken, status: 'completed', same_count: 8, created_at: new Date().toISOString()}];
       renderMatchHistory();
