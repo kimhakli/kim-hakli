@@ -647,6 +647,35 @@ async function exercise(engine, width) {
     assert.equal(await page.evaluate(()=>testVotes.length),10);
     await page.locator('#quickRoundOutcome').waitFor({state:'visible'});
     assert.match(await page.locator('#quickRoundSummary').innerText(),/10 \/ 10/);
+    const compass=page.locator('#roundCompass');
+    const compassState=await page.evaluate(()=>{
+      const entries=quickRound.ids.map(id=>({id,choice:votesLocal[id]?.choice}));
+      const actual=KDCompass.score(entries);
+      return {actual,code:KDCompass.encode(KDCompass.score(entries.map(e=>({...e,choice:1-e.choice}))))};
+    });
+    if(compassState.actual.ready){
+      await compass.locator('.kd-compass-dot').waitFor({state:'visible'});
+      assert.equal(await compass.locator('.kd-compass-dot').count(),1);
+      await compass.locator('summary').click();
+      await compass.locator('input[aria-label="Paylaşılan Pusula kodu"]').fill(compassState.code);
+      await compass.locator('input.kd-compass-alias').fill('Test arkadaşı');
+      await compass.getByRole('button',{name:'Ekle',exact:true}).click();
+      assert.equal(await compass.locator('.kd-compass-dot').count(),2);
+      assert.match(await compass.locator('.kd-compass-selected').innerText(),/Test arkadaşı/);
+      const png=await page.evaluate(async()=>{
+        const p=KDCompass.score(quickRound.ids.map(id=>({id,choice:votesLocal[id]?.choice})));
+        const c=KDCompass.card(p),blob=await new Promise(r=>c.toBlob(r,'image/png'));
+        return {w:c.width,h:c.height,size:blob.size};
+      });
+      assert.equal(png.w,1080);assert.equal(png.h,1350);assert.ok(png.size>1000);
+      await compass.getByRole('button',{name:'Test arkadaşı kaldır'}).click();
+      assert.equal(await compass.locator('.kd-compass-dot').count(),1);
+      assert.ok(await compass.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      console.log('PASS actual round quadrant, friend code, mobile bounds and PNG');
+    }else{
+      assert.equal(await compass.locator('.kd-compass-dot').count(),0);
+    }
+
     const resultImage=page.locator('#quickRoundImage');
     await resultImage.waitFor({state:'visible'});
     await resultImage.evaluate(img=>img.decode());
