@@ -99,7 +99,9 @@ async function checkHeadlines(page) {
       if (current.classList.contains('editorial-poster')) {
         posterCount++;
         const style = getComputedStyle(heading);
-        if (style.color !== 'rgb(41, 32, 56)' || style.backgroundColor !== 'rgb(216, 239, 131)')
+        const luminance = color => {const rgb=color.match(/\d+/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];};
+        const a=luminance(style.color),b=luminance(style.backgroundColor);
+        if ((Math.max(a,b)+.05)/(Math.min(a,b)+.05)<4.5)
           posterContrast.push({ id: story.id, foreground: style.color, background: style.backgroundColor });
       }
       const h = hero.getBoundingClientRect(),
@@ -124,7 +126,7 @@ async function checkHeadlines(page) {
   });
   assert.deepEqual(clipped, [], 'clipped headlines');
   assert.ok(posterCount > 0, 'poster headline fixture exists');
-  assert.deepEqual(posterContrast, [], 'poster title retains dark-on-lime contrast');
+  assert.deepEqual(posterContrast, [], 'poster title retains legible contrast in the current theme');
   console.log('PASS', total, 'card headlines outside unobstructed media');
 }
 // Exercise the account dialog with synthetic auth events. Never send email or store passwords.
@@ -656,7 +658,8 @@ async function exercise(engine, width) {
     if(compassState.actual.ready){
       await compass.locator('.kd-compass-dot').waitFor({state:'visible'});
       assert.equal(await compass.locator('.kd-compass-dot').count(),1);
-      await compass.locator('summary').click();
+      assert.doesNotMatch(await compass.innerText(), /[+−-]100|Bireysel ↔ Ortak|Esnek ↔ İlkeli/);
+      await compass.locator('.kd-compass-compare summary').click();
       await compass.locator('input[aria-label="Paylaşılan Pusula kodu"]').fill(compassState.code);
       await compass.locator('input.kd-compass-alias').fill('Test arkadaşı');
       await compass.getByRole('button',{name:'Ekle',exact:true}).click();
