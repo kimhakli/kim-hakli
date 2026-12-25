@@ -256,9 +256,20 @@ async function exercise(engine, width) {
     let theme = 'light';
     await page.addInitScript(() => {
       window.testTotalsGate = new Promise((r) => (window.releaseTotals = r));
+      if(!sessionStorage.getItem('focus-load-checked')){
+        sessionStorage.setItem('focus-load-checked','1');
+        window.testLoadGate=new Promise(resolve=>{window.releaseFocusLoad=resolve;});
+      }
     });
     await page.goto(localOrigin);
+    await page.locator('#feed .quick-current').waitFor({state:'visible'});
+    await page.evaluate(()=>document.fonts.ready.then(()=>true));
+    const loadingY=await page.locator('#feed').evaluate(el=>el.getBoundingClientRect().top);
+    await page.evaluate(()=>window.releaseFocusLoad());
     await page.waitForFunction(() => ownVotesReady);
+    await page.locator('#quickFocusProgress').waitFor({state:'visible'});
+    const readyY=await page.locator('#feed').evaluate(el=>el.getBoundingClientRect().top);
+    assert.ok(Math.abs(readyY-loadingY)<2,'normal quick round must not move on vote load: '+loadingY+' → '+readyY);
     // Select a story with actual extra details if today's first question has no redundant disclosure.
     await page.evaluate(() => {
       if (!document.querySelector('#feed .quick-current .editorial-original')) {
@@ -518,7 +529,7 @@ async function exercise(engine, width) {
     assert.equal(await page.evaluate(()=>quickRound.ids.length),10);
     assert.equal(await page.locator('#firstCardProgress').isVisible(),false);
     assert.equal(await page.locator('#nextAnswerGoal').isVisible(),false);
-    assert.equal(await card.locator('.kd-focus-progress progress').getAttribute('value'),'0');
+    assert.equal(await page.locator('#quickFocusMeter').getAttribute('value'),'0');
     const choices=await card.locator('.side.vote').all();
     const choiceBoxes=await Promise.all(choices.map(c=>c.boundingBox()));
     assert.ok(choiceBoxes[1].y>=choiceBoxes[0].y+choiceBoxes[0].height,'stacked mobile choices');
@@ -533,7 +544,7 @@ async function exercise(engine, width) {
         .tap();
       await card.locator('[data-quick-continue]').waitFor({state:'visible'});
       assert.equal(await card.getAttribute('id'),id);
-      assert.equal(await card.locator('.kd-focus-progress progress').getAttribute('value'),String(n+1));
+      assert.equal(await page.locator('#quickFocusMeter').getAttribute('value'),String(n+1));
       assert.match(await card.locator('.kd-choice-insight').innerText(),/Bu kararın:/);
       if(n===0){
         await page.waitForTimeout(900);
