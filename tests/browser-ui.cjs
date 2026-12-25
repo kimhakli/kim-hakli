@@ -285,7 +285,7 @@ async function exercise(engine, width) {
     assert.equal(await disclosureCard.locator('.editorial-original,.case-source').count(), 1, 'one disclosure for original and sources');
     assert.ok(await details.evaluate(el=>!!(el.closest('.case-footer')&&el.closest('.case').querySelector('.sides').compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)), 'details must follow the answers');
     const disclosure = await disclosureCard.evaluate(el=>{
-      const c=cases.find(row=>row.id===Number(el.id.replace('case-',''))) || cases.find(row=>el.querySelector('.story-title').textContent===editorialCards[row.id]?.heading);
+      const c=cases.find(row=>row.id===Number(el.id.replace('ikilem-',''))) || cases.find(row=>el.querySelector('.story-title').textContent===editorialCards[row.id]?.heading);
       const links=el.querySelectorAll('.source-link');
       return {source:c?.sourceUrl||null,links:[...links].map(link=>link.getAttribute('href')),original:el.querySelector('.editorial-original>p')?.textContent};
     });
@@ -294,7 +294,7 @@ async function exercise(engine, width) {
     const optionMetrics=await disclosureCard.locator('.sides button').evaluateAll(buttons=>buttons.map(b=>({height:b.getBoundingClientRect().height,overflow:b.scrollWidth>b.clientWidth+1})));
     assert.ok(optionMetrics.every(b=>b.height>=44&&!b.overflow),'answer controls remain readable and touch-sized');
     if(width===320){
-      const photo=card.locator('.kd-story-hero.kd-story-photo');
+      const photo=disclosureCard.locator('.kd-story-hero.kd-story-photo');
       if(await photo.count())assert.ok((await photo.boundingBox()).height<=146,'short phone photo keeps room for answers');
     }
     await details.locator('summary').click();
