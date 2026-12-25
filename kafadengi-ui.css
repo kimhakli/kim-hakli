@@ -114,3 +114,16 @@
 .kd-compass input{width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid var(--kd-line,#ded9ed);border-radius:10px;background:var(--kd-paper,#fff);color:var(--kd-ink,#211c31);font:16px/1.2 system-ui,sans-serif}
 .kd-compass button:focus-visible,.kd-compass input:focus-visible,.kd-compass summary:focus-visible{outline:3px solid #795bc5;outline-offset:2px}
 @media(max-width:360px){.kd-compass-actions{grid-template-columns:1fr}.kd-compass{padding:10px}.kd-compass-quadrant{padding:4px}}
+
+/* The coordinates stay internal; a compass is a position, not a test score. */
+.kd-compass{border:1px solid var(--kd-line);border-radius:10px;padding:16px;box-shadow:none}
+.kd-compass .kd-compass-title{font-size:24px;font-weight:730;letter-spacing:-.025em}
+.kd-compass .kd-compass-current{font-size:20px;font-weight:650;margin:8px 0}
+.kd-compass-plot{border-radius:5px;border-color:#8e8985}
+.kd-compass-quadrants{background:#8e8985}
+.kd-compass-quadrant{font-weight:600;color:#353234}
+.kd-compass-pole,.kd-compass-horizontal{font-size:12px;font-weight:600}
+.kd-compass .kd-compass-selected{min-height:0}
+.kd-compass .kd-compass-person,.kd-compass .kd-compass-remove,.kd-compass .kd-compass-button{border-radius:7px}
+.kd-compass-about summary{min-height:44px;display:flex;align-items:center;font-size:13px;cursor:pointer;color:var(--kd-muted)}
+.kd-compass-chart[hidden],.kd-compass-selected[hidden],.kd-compass-legend[hidden]{display:none!important}
