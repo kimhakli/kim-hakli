@@ -287,7 +287,7 @@ async function exercise(engine, width) {
     assert.ok(await details.evaluate((e) => e.open), 'late totals collapsed an open story');
     await details.locator('summary').click();
     await verify('feed');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kd-page').trim()), '#f6f5fb');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kd-page').trim()), '#f8f7f4');
     await checkHeadlines(page);
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
@@ -304,7 +304,7 @@ async function exercise(engine, width) {
     assert.equal(themeRequests,0,'Home depends on external theme script');
     assert.equal(styleRequests,0,'Home depends on render-blocking external stylesheet');
     assert.equal(await page.locator('#kd-ui-bootstrap').count(),1);
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kd-page').trim()), '#13121d');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--kd-page').trim()), '#19191c');
     console.log('PASS no external shared CSS request in both themes', engine.name(), width);
     // Secondary pages still load the shared assets; remove only these scoped fault injections.
     await page.unroute('**/kafadengi-theme.js', blockHomeTheme);
