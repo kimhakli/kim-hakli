@@ -515,6 +515,7 @@ async function exercise(engine, width) {
     await page.evaluate(() => window.releaseTotals());
     const card = page.locator('#feed .quick-current');
     const answered = new Set();
+    assert.equal(await page.evaluate(()=>quickRound.ids.length),10);
     for (let n = 0; n < 5; n++) {
       const id = await card.getAttribute('id');
       assert.ok(!answered.has(id), 'repeated card ' + id);
@@ -523,7 +524,15 @@ async function exercise(engine, width) {
         .locator('.side.vote')
         .nth(n % 2)
         .tap();
+      await card.locator('[data-quick-continue]').waitFor({state:'visible'});
+      assert.equal(await card.getAttribute('id'),id);
+      if(n===0){
+        await page.waitForTimeout(900);
+        assert.equal(await card.getAttribute('id'),id);
+        assert.equal(await card.locator('.results.visible').isVisible(),true);
+      }
       if (n < 4) {
+        await card.locator('[data-quick-continue]').click();
         await page.waitForFunction((previous) => {
           const next = document.querySelector('#feed .quick-current');
           return next && next.id !== previous;
@@ -545,6 +554,7 @@ async function exercise(engine, width) {
         assert.equal(await page.locator('#firstCardDots').getAttribute('aria-valuenow'), '2');
       }
     }
+    await card.locator('[data-quick-profile]').click();
     await page.locator('#portraitPreview').waitFor({ state: 'visible' });
     await page.locator('#portraitPreview').evaluate((img) => img.decode());
     assert.equal(await page.evaluate(() => testVotes.length), 5);
@@ -592,7 +602,44 @@ async function exercise(engine, width) {
     });
     assert.deepEqual(caption, [true, true, true, true]);
     await verify('first card format and caption fallback');
-    console.log('PASS five taps, reload after two, Pusula reveal, both PNG previews and caption fallback');
+    console.log('PASS five taps, reload after two, optional Pusula reveal, both PNG previews and caption fallback');
+    // Finish the same ten-card round. Mock totals only in this isolated browser.
+    await page.locator('#portraitQuickContinue').click();
+    if(await card.locator('.results.visible').isVisible())await card.locator('[data-quick-continue]').click();
+    for(let n=5;n<10;n++){
+      const id=await card.getAttribute('id');
+      assert.ok(!answered.has(id),'repeated story '+id);answered.add(id);
+      const story_id=Number(id.slice(7));
+      await page.evaluate(({story_id,n})=>{
+        window.testVoteTotals=n===5?[{story_id,choice:0,total:6},{story_id,choice:1,total:4}]:n===6?[{story_id,choice:0,total:1}]:[];
+        window.testTotalsFailure=n===7;
+      },{story_id,n});
+      await card.locator('.side.vote').first().tap();
+      const proceed=card.locator('[data-quick-continue]');
+      await proceed.waitFor({state:'visible'});
+      assert.equal(await card.getAttribute('id'),id);
+      const result=card.locator('.results.visible');
+      if(n===5){assert.match(await result.innerText(),/60%/);assert.match(await result.innerText(),/40%/);assert.match(await result.innerText(),/10 topluluk oyu/);}
+      if(n===6){assert.match(await result.innerText(),/100%/);assert.match(await result.innerText(),/1 topluluk oyu/);assert.doesNotMatch(await result.innerText(),/Çoğunluk/);}
+      if(n===7){assert.match(await result.innerText(),/alınamıyor/);assert.equal(await result.locator('.bar').count(),0);}
+      await proceed.click();
+    }
+    assert.equal(await page.evaluate(()=>testVotes.length),10);
+    await page.locator('#quickRoundOutcome').waitFor({state:'visible'});
+    assert.match(await page.locator('#quickRoundSummary').innerText(),/10 \/ 10/);
+    const payload=await page.evaluate(async()=>{
+      window.roundShare=null;
+      Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.roundShare=data;}});
+      await shareQuickRound();
+      return {shared:window.roundShare,owner:roundOwner,title:currentPortrait.title,usage:testUsageWrites};
+    });
+    assert.match(payload.shared.text,/10 ikilemi/);
+    assert.ok(payload.shared.text.includes(payload.title));
+    assert.equal(payload.shared.url,localOrigin+'/');
+    assert.ok(!JSON.stringify(payload.shared).includes(payload.owner));
+    assert.deepEqual(payload.usage,[]);
+    await verify('ten answer result and share');
+    console.log('PASS ten saved decisions, honest totals, low count, offline totals and token-free share');
     await checkRecovery(page, verify);
     const invite = await context.newPage();
     invite.setDefaultTimeout(8000);
