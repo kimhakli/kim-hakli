@@ -2697,7 +2697,7 @@ accountUI();
 const feed=document.getElementById('feed'), info=document.getElementById('periodInfo');
 const bar=document.createElement('div');
 bar.className='quick-controls';
-bar.innerHTML='<div id="quickActions" hidden><button type="button" id="quickPrev" aria-label="Önceki ikilem">Geri</button><p id="quickStatus" role="status"></p><button type="button" id="quickNext" aria-label="Sonraki ikileme geç">Sonraki →</button></div><button type="button" aria-pressed="false" id="quickToggle">Hızlı oyla</button>';
+bar.innerHTML='<div id="quickActions" hidden><button type="button" id="quickPrev" aria-label="Geri, önceki ikilem">Geri</button><p id="quickStatus" role="status"></p><button type="button" id="quickNext" aria-label="Sonraki ikileme geç">Sonraki →</button></div><button type="button" aria-pressed="false" id="quickToggle">Hızlı oyla</button>';
 feed.after(bar);
 const resultSlot=document.createElement('div');resultSlot.className='quick-result-slot';resultSlot.hidden=true;feed.before(resultSlot);
 const toggle=bar.querySelector('#quickToggle'), actions=bar.querySelector('#quickActions'), prev=bar.querySelector('#quickPrev'), next=bar.querySelector('#quickNext'), status=bar.querySelector('#quickStatus');
