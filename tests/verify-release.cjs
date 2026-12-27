@@ -18,6 +18,7 @@ async function verifyRelease(origin,revision,fetch,attempts=36) {
     'assets/bricolage-grotesque-latin-standard-normal.woff2',
     'assets/bricolage-grotesque-latin-ext-standard-normal.woff2',
     'grup.html',
+    'tahmin.html','tahmin.css','tahmin.js',
     'iletisim.html',
     'gizlilik.html',
     ...['balcony', 'cafe', 'flight', 'office'].map((name) => 'assets/' + name + '.webp'),
