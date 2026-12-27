@@ -11,7 +11,7 @@ concurrency: kafadengi-monid
 jobs:
   sources:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 13
     steps:
       - name: Collect public source links only
@@ -129,6 +129,7 @@ jobs:
                   norm=normalize(raw)
                   if norm:
                       grouped.setdefault(norm,set()).add(raw.strip())
+              if not grouped: return
               items=[(next(iter(v)),classify(next(iter(v)),"author" if axis=="yazar" else axis)) for v in grouped.values() if len(v)==1]
               samples.append((url,axis,items))
               n,a,b=tally(comments,"author" if axis=="yazar" else axis)
@@ -151,7 +152,7 @@ jobs:
                       if not url or url in seen: continue
                       print("MONID_SOURCE",site,url)
                       seen.add(url)
-                      if count<2:
+                      if count<(3 if smoke else 2):
                           axis=("author" if q==queries[0] else "yazar") if site=="reddit" else ("bill" if q==queries[0] else "pair")
                           sample.append((url,axis))
                       count+=1
@@ -159,7 +160,10 @@ jobs:
               print("MONID_COUNT",site,len(seen))
               total+=len(seen)
               field="post" if site=="reddit" else "video"
-              for url,axis in sample[:1 if smoke else 3]: survey(site,url,field,axis)
+              before=len(samples)
+              for url,axis in sample:
+                  if len(samples)-before >= (1 if smoke else 3): break
+                  survey(site,url,field,axis)
           if not samples: sys.exit("No comment responses")
           with open(os.path.join(os.environ["RUNNER_TEMP"],"monid-local.json"),"x") as fp:
               json.dump(samples,fp)
@@ -171,7 +175,7 @@ jobs:
         run: |
           set -eu
           trap 'rm -f "$RUNNER_TEMP/monid-local.json"' EXIT
-          python3 -m venv "$RUNNER_TEMP/nli"
+          python3.12 -m venv "$RUNNER_TEMP/nli"
           source "$RUNNER_TEMP/nli/bin/activate"
           pip install --quiet --only-binary=:all: numpy==2.2.6 tokenizers==0.21.4 onnxruntime==1.22.1
           python - <<'PY'
