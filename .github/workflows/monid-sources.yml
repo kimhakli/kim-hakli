@@ -1,0 +1,103 @@
+name: Kafadengi Monid sources
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/monid-sources.yml']
+  schedule:
+    - cron: '25 4 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency: kafadengi-monid
+jobs:
+  sources:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Collect public source links only
+        env:
+          MONID_API_KEY: ${{ secrets.MONID_API_KEY }}
+        shell: python
+        run: |
+          import http.client, json, os, re, sys
+          from datetime import datetime, timezone
+          from urllib.parse import urlsplit, parse_qs
+          
+          key = os.environ.pop("MONID_API_KEY", "").strip()
+          if not key:
+              sys.exit("Missing MONID_API_KEY")
+          def call(site, action, params):
+              assert site in ("reddit","youtube","tiktok") and action in ("search","comments")
+              body = dict(provider="sft", endpoint=f"/free/{site}/{action}", input=params, maxCost=0)
+              conn = http.client.HTTPSConnection("api.monid.ai", timeout=28)
+              try:
+                  conn.request("POST","/v1/run",json.dumps(body),{
+                      "Authorization":"Bearer "+key, "Content-Type":"application/json"})
+                  resp = conn.getresponse()
+                  if resp.status in (401,403,429):
+                      sys.exit(f"Stopped HTTP {resp.status}")
+                  data = json.loads(resp.read(6000000))
+                  if resp.status != 200 or data.get("status") != "COMPLETED":
+                      print(site, action, "failed HTTP", resp.status)
+                      return None
+                  if (data.get("cost") or {}).get("value",0) != 0:
+                      sys.exit("Unexpected cost")
+                  return data["output"]
+              except Exception as exc:
+                  print(site, action, type(exc).__name__)
+              finally:
+                  conn.close()
+          
+          def rows(obj):
+              if isinstance(obj,list):
+                  for item in obj:
+                      yield from rows(item)
+              if isinstance(obj,dict):
+                  yield obj
+                  for k in ("items","results","videos","posts","data","children","comments","list","aweme_list"):
+                      yield from rows(obj.get(k))
+          
+          def link(site,row):
+              raw = next((v for k,v in row.items() if k.lower() in
+                  ("permalink","webvideourl","videourl","url","link","posturl","share_url")
+                  and isinstance(v,str) and site in v.lower()),row.get("permalink",""))
+              if not isinstance(raw,str): return
+              try: u = urlsplit(raw)
+              except ValueError: return
+              host = u.hostname or ""
+              if site=="reddit":
+                  m = re.match(r"/r/(\w{1,30})/comments/([a-z0-9]+)(?:/|$)",u.path,re.ASCII)
+                  if m and host in ("","reddit.com","www.reddit.com","old.reddit.com"):
+                      return "https://www.reddit.com"+m[0].rstrip("/")+"/"
+              if site=="youtube":
+                  vid = parse_qs(u.query).get("v",[""])[0] if host in ("youtube.com","www.youtube.com","m.youtube.com") else ""
+                  if host=="youtu.be": vid=u.path.strip("/")
+                  vid = vid or row.get("videoId") or row.get("video_id") or row.get("id")
+                  if re.fullmatch(r"[\w-]{11}",str(vid),re.ASCII):
+                      return "https://www.youtube.com/watch?v="+str(vid)
+              if site=="tiktok" and host in ("www.tiktok.com","tiktok.com","m.tiktok.com"):
+                  if re.fullmatch(r"/@[\w.]{1,32}/video/[0-9]{12,24}/?",u.path,re.ASCII):
+                      return "https://www.tiktok.com"+u.path.rstrip("/")
+          
+          print("MONID_DATE",datetime.now(timezone.utc).date())
+          total=0
+          for site in ("tiktok","youtube","reddit"):
+              seen=set()
+              queries = ("AITA family money","kim haklı") if site=="reddit" else ("kim haklı","hesabı kim ödemeli")
+              for q in queries:
+                  args=dict(query=q,limit=10)
+                  if site=="tiktok": args.update(postedWithin="this-week",sortBy="most-liked")
+                  out=call(site,"search",args)
+                  if out is None: continue
+                  count=0
+                  for row in rows(out):
+                      url=link(site,row)
+                      if not url or url in seen: continue
+                      print("MONID_SOURCE",site,url)
+                      seen.add(url)
+                      count+=1
+                      if count>=4: break
+              print("MONID_COUNT",site,len(seen))
+              total+=len(seen)
+          if not total: sys.exit("No validated links")
+          print("MONID_DONE",total)
