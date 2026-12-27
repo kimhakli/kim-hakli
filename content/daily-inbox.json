@@ -1,85 +1,85 @@
 {
-  "date": "2026-12-20",
+  "date": "2026-12-27",
   "questions": [
     {
       "region": "turkiye",
-      "cat": "aile",
-      "tag": "Ücretsiz atölye",
-      "title": "Çocuğun ücretsiz atölyeye ikinci kez katılmak istiyor. Yer ayırtır mısın?",
-      "story": "Kadıköy'deki sınırlı kontenjanlı çocuk atölyesinden esinlenen örnek: Çocuğun geçen hafta çok eğlenmiş. Yeni atölyede sadece on yer var ve henüz hiç katılmamış aileler de başvuruyor.",
-      "a": "Yeniden başvururum. Çocuğum bu etkinliği seviyor, başvuru hakkımız herkesle aynı.",
-      "b": "Bu kez beklerim. İlk defa katılacak çocuklara da fırsat vermek isterim.",
-      "sourceType": "Gündem kaynağı · Örnek olay",
-      "sourceLabel": "Kadıköy Belediyesi · 18 Aralık 2026",
-      "sourceUrl": "https://hkckm.kadikoy.bel.tr/Etkinlik/Detay/duyu-sanat-atolyesi-39",
+      "cat": "günlük hayat",
+      "tag": "Kayıp eşya",
+      "title": "Yerde bulduğun telefonun sahibini kendin mi bulmaya çalışırsın?",
+      "story": "İstanbul Havalimanı'ndaki kayıp eşya birimi haberinden esinlenen örnek: Terminalde unutulmuş bir telefon buldun. Kilit ekranında sahibine ulaşabilecek bir yakınının mesajı görünüyor. Kayıp eşya birimi de yakınında.",
+      "a": "Kilit ekranındaki bilgiden yararlanıp sahibine ulaşmayı denerim; telefonu daha hızlı bulabilir.",
+      "b": "Ekrana daha fazla bakmadan görevliye teslim ederim; sahibinin özel hayatına ve güvenli teslim sürecine saygı duyarım.",
+      "sourceLabel": "Anadolu Ajansı · 26 Aralık 2026",
+      "sourceUrl": "https://www.aa.com.tr/tr/gundem/istanbul-havalimaninda-unutulan-esyalari-sahiplerine-ulastiriyorlar/4171535",
       "traits": [
-        "autonomy",
-        "fairness"
-      ]
+        "empathy",
+        "boundaries"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
+    },
+    {
+      "region": "turkiye",
+      "cat": "para",
+      "tag": "Tüketici şikâyeti",
+      "title": "Tanıdığın esnafla anlaşamadın. Resmî şikâyette bulunur musun?",
+      "story": "Tüketici hakem heyetlerinin yeni başvuru sınırı haberinden esinlenen örnek: Mahallende yıllardır tanıdığın esnaftan bir ürün aldın. Üründe sorun çıktı. Esnaf çözüm için biraz daha süre istiyor ama daha önce iki kez söz verdiği tarihte dönüş yapmadı.",
+      "a": "Resmî başvurumu yaparım; tanışıyor olmamız hakkımı aramama engel olmamalı.",
+      "b": "Son bir kesin tarih belirleyerek anlaşmayı denerim; uzun yıllardır süren ilişkiyi korumak isterim.",
+      "sourceLabel": "CNBC-e · 25 Aralık 2026",
+      "sourceUrl": "https://www.cnbce.com/haberler/tuketici-hakem-heyetlerinde-2027-tarifesi-belli-oldu-basvuru-siniri-yukseltildi-h44807",
+      "traits": [
+        "boundaries",
+        "harmony"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
     },
     {
       "region": "turkiye",
       "cat": "arkadaşlık",
-      "tag": "Farklı gelenekler",
-      "title": "Arkadaşın hiç kutlamadığın bir bayramın festivaline davet etti. Gider misin?",
-      "story": "Alanya Noel Pazarı'ndan esinlenen örnek: Yakın arkadaşın kendi kültüründe özel olan bir etkinliğe seni de çağırdı. Senin ailen bu günü kutlamıyor; arkadaşın sadece birlikte vakit geçirmek istiyor.",
-      "a": "Giderim. Bir geleneği tanımak, onu benimsemek zorunda olduğum anlamına gelmez.",
-      "b": "Nazikçe daveti geri çevirir, başka bir gün birlikte bir şey yapmayı öneririm.",
-      "sourceType": "Gündem kaynağı · Örnek olay",
-      "sourceLabel": "Alanya Belediyesi · 19 Aralık 2026",
-      "sourceUrl": "https://www.alanya.bel.tr/api/news/128699/pdf#page=1",
-      "traits": [
-        "empathy",
-        "boundaries"
-      ]
-    },
-    {
-      "region": "turkiye",
-      "cat": "aile",
-      "tag": "Marka baskısı",
-      "title": "Çocuğun okulda dışlanmamak için pahalı bir marka ayakkabı istiyor.",
-      "story": "Çocuklarda gösteriş ve marka baskısına ilişkin 12 Aralık tarihli düzenlemeden esinlenen örnek: Evdeki ayakkabısı sağlam. Ama sınıftaki arkadaşları aynı markayı giyiyor, çocuğun da aralarına katılmak istiyor. Alabilecek durumdasın ama buna gerçekten ihtiyacı yok.",
-      "a": "Bu sefer alırım. Kendini grubun dışında hissetmesi benim için ayakkabının fiyatından daha önemli.",
-      "b": "Almam. Arkadaşlık için belli bir markaya ihtiyaç duymadığını birlikte konuşuruz.",
-      "sourceType": "Gündem kaynağı · Örnek olay",
-      "sourceLabel": "Resmî Gazete · 12 Aralık 2026",
-      "sourceUrl": "https://www.resmigazete.gov.tr/eskiler/2026/12/20261212.pdf#page=5",
+      "tag": "İş arama desteği",
+      "title": "Arkadaşının CV'sinde hata gördün, başvuru süresi bitiyor. Düzeltir misin?",
+      "story": "Esenler'de iş arayanlara da hizmet veren sosyal yaşam merkezinin açılışından esinlenen örnek: Arkadaşın CV'sini bir tanıdığına iletmeni rica etti. Göndermeden önce iş deneyimi tarihleri arasında küçük bir yazım hatası gördün. Doğrusunu biliyorsun ama arkadaşına ulaşamıyorsun; başvurular birazdan kapanıyor.",
+      "a": "Bildiğim küçük yazım hatasını düzeltip zamanında gönderirim, arkadaşımı hemen bilgilendiririm.",
+      "b": "CV'yi bana verdiği haliyle gönderirim; kendisine ait belgeyi onayı olmadan değiştirmem.",
+      "sourceLabel": "ANKA Haber · 26 Aralık 2026",
+      "sourceUrl": "https://ankahaber.net/haber/ibb-dogan-cuceloglu-yasam-merkezi-torenle-acildi-7294d11c",
       "traits": [
         "empathy",
         "autonomy"
-      ]
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
     },
     {
       "region": "dunya",
-      "cat": "günlük hayat",
-      "tag": "Grev günü",
-      "title": "Kütüphane çalışanları grevde ama bina açık. Yine de gider misin?",
-      "story": "British Library çalışanlarının grevinden esinlenen örnek: Yarın teslim edeceğin bir ödev için kütüphaneye ihtiyacın var. Bazı bölümler açık, ancak grevdeki çalışanlara da hak veriyorsun.",
-      "a": "Açık olan hizmeti kullanırım. Kendi teslim tarihimi kaçırmadan da çalışanların taleplerini destekleyebilirim.",
-      "b": "Grev günü gitmem. Biraz daha zahmetli olsa da başka bir çalışma yeri bulurum.",
-      "sourceType": "Gündem kaynağı · Örnek olay",
-      "sourceLabel": "ITV News · 19 Aralık 2026",
-      "sourceUrl": "https://www.itv.com/news/london/2026-12-19/british-library-staff-stage-first-of-two-strikes",
+      "cat": "aile",
+      "tag": "Yıl sonu alışverişi",
+      "title": "Uzun zamandır beklediğin indirim aile buluşmasıyla aynı güne denk geldi.",
+      "story": "İngiltere'deki yıl sonu alışverişi ve aile buluşmalarını ele alan haberden esinlenen örnek: Bir süredir almayı planladığın ev eşyası mağazada önemli ölçüde ucuzladı. İndirim o gün bitiyor, ancak mağazaya gitmek uzakta yaşayan akrabalarınla buluşmanın bir kısmını kaçırmana neden olacak.",
+      "a": "Mağazaya uğrayıp buluşmaya biraz geç katılırım; aile bütçemizi korumak için bu fırsat önemli.",
+      "b": "Buluşmaya zamanında giderim; birlikte geçirebildiğimiz nadir günlerden biri.",
+      "sourceLabel": "The Guardian · 26 Aralık 2026",
+      "sourceUrl": "https://www.theguardian.com/business/2026/dec/26/fewer-shoppers-expected-on-uk-high-streets-for-boxing-day-sales-as-households-squeezed",
       "traits": [
-        "autonomy",
+        "critical",
         "harmony"
-      ]
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
     },
     {
       "region": "dunya",
-      "cat": "ilişki",
-      "tag": "İlk buluşma",
-      "title": "İlk buluşmada kahve yerine birlikte market alışverişi yapmayı önerdi.",
-      "story": "ABD'de markette tanışma üzerine çıkan haberden esinlenen örnek: Bir süredir mesajlaştığın kişi cumartesi alışverişini birlikte yapmayı, sonra orada bir şeyler yemeyi teklif etti. Hem orijinal hem de biraz sıradışı geliyor.",
-      "a": "Kabul ederim. Günlük hayatta nasıl biri olduğunu görmek güzel bir tanışma şekli olabilir.",
-      "b": "İlk buluşmada birbirimize ayrılmış bir saat isterim. Başka bir plan öneririm.",
-      "sourceType": "Gündem kaynağı · Örnek olay",
-      "sourceLabel": "ConsumerAffairs · 18 Aralık 2026",
-      "sourceUrl": "https://www.consumeraffairs.com/news/forget-tinder-is-costco-the-new-place-to-find-love-121826.html",
+      "cat": "para",
+      "tag": "Yardım kampanyası",
+      "title": "Bağışın ikiye katlanacak ama seçtiğin yardım alanı değişecek. Ne yaparsın?",
+      "story": "ABD'deki yıl sonu eşleştirmeli yardım kampanyasından esinlenen örnek: Her yıl belirli bir yardım kuruluşuna bağış yapıyorsun. Başka bir güvenilir kuruluşun kampanyasında sponsor, bağışın kadar ek yardım sağlayacak. İki kuruluş da ihtiyaç sahiplerine destek oluyor.",
+      "a": "Bu yıl eşleştirmeli kampanyayı seçerim; aynı bütçeyle daha fazla yardım sağlanabilir.",
+      "b": "Düzenli desteklediğim kuruluşu seçerim; uzun vadeli desteğimin sürekliliği de önemli.",
+      "sourceLabel": "Fox Business · 22 Aralık 2026",
+      "sourceUrl": "https://www.foxbusiness.com/personal-finance/venmo-gofundme-offer-americans-chance-supercharge-charitable-giving-before-years-end",
       "traits": [
-        "nuance",
-        "boundaries"
-      ]
+        "critical",
+        "trust"
+      ],
+      "sourceType": "Gündem kaynağı · Örnek olay"
     }
   ]
 }
