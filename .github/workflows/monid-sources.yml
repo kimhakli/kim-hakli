@@ -203,7 +203,7 @@ jobs:
               tok.enable_padding(pad_id=cfg["pad_token_id"],pad_token="[PAD]")
               opts=ort.SessionOptions()
               opts.intra_op_num_threads=2
-              session=ort.InferenceSession(get("onnx/model_quantized.onnx"),opts,providers=["CPUExecutionProvider"])
+              session=ort.InferenceSession(get("onnx/model.onnx"),opts,providers=["CPUExecutionProvider"])
               session.disable_fallback()
           axes={
            "bill":("İlk buluşmada hesabı kim ödemeli?","Hesabı erkek ödemeli.","Hesabı iki kişi paylaşmalı."),
@@ -211,7 +211,7 @@ jobs:
            "author":("Was the original poster wrong?","The person who wrote the post did nothing wrong.","The person who wrote the post was in the wrong."),
            "yazar":("Bu olayda kim haklı?","Olayı anlatan kişi haklı.","Olayı anlatan kişi haksız.")}
           def vote(x,y):
-              if max(x,y)<.83 or min(x,y)>.20: return 0
+              if max(x,y)<.70 or min(x,y)>.25: return 0
               return 1 if x>y else -1
           def score(axis,comments,debug=False):
               question,a,b=axes[axis]
@@ -227,10 +227,10 @@ jobs:
                   output=session.run(None,{x.name:arrays[x.name] for x in session.get_inputs()})[0]
                   probs=np.exp(output-output.max(axis=1,keepdims=True))
                   scores.extend(probs[:,labels["entailment"]]/probs.sum(axis=1))
-              if debug: print("SYNTHETIC",np.round(scores,2).tolist(),tok.encode("Test","Example").tokens)
+              if debug: print("SYNTHETIC",np.round(np.array(scores,dtype=float),2).tolist())
               def consistent(x,u,y,v):
                   strong=vote(x,y)
-                  return strong if strong and strong*(u-v)>.15 else 0
+                  return strong if strong and strong*(u-v)>.25 else 0
               return [consistent(*row) for row in np.reshape(scores,(-1,4))]
           def clean(raw):
               if not 3<=len(raw)<=300 or re.search(r'https?://|@|\?|？|😂|🤣|🙃|["“”]|\b(?:ama|fakat|eğer|but|unless|if|ikisi de|davet eden|esh|nah)\b',raw,re.I):
