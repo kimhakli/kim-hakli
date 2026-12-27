@@ -138,8 +138,7 @@ jobs:
               total+=len(seen)
               field=comment_field(site)
               if not field:
-                  print("MONID_SCHEMA_UNKNOWN",site)
-              else:
-                  for url in sample[:3]: survey(site,url,field)
+                  field="url"
+              for url in sample[:3]: survey(site,url,field)
           if not total: sys.exit("No validated links")
           print("MONID_DONE",total)
