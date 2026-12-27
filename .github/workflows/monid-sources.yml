@@ -80,29 +80,58 @@ jobs:
                   if re.fullmatch(r"/@[\w.]{1,32}/video/[0-9]{12,24}/?",u.path,re.ASCII):
                       return "https://www.tiktok.com"+u.path.rstrip("/")
           
-          def survey(site,url,field):
-              ident=url.split("/comments/")[1].strip("/") if site=="reddit" else url.split("=")[-1].split("/")[-1]
-              value=ident if field.lower().endswith("id") else url
-              result=call(site,"comments",{field:value,"limit":20})
-              if result is None: return
-              unique=set()
-              a=b=0
-              for r in rows(result):
-                  s=next((r[k] for k in ("text","body","comment","content","textOriginal","textDisplay") if isinstance(r.get(k),str)), "")
-                  s=" ".join(s.casefold().replace("i\u0307","i").split())
-                  if not s or s in unique: continue
-                  unique.add(s)
-                  if re.match(r"^(?:nta\b|sen haklısın\b|haklısın\b|haksız değilsin\b)",s): a+=1
-                  elif re.match(r"^(?:yta\b|sen haksızsın\b|haksızsın\b|haklı değilsin\b)",s): b+=1
-              print("MONID_SAMPLE",url,len(unique),a,b)
+          def normalize(s):
+              return " ".join(re.findall(r"[a-z0-9]+",s.casefold().replace("\u0307","").translate(
+                  str.maketrans("ıöüçşğ","ioucsg"))))
           
+          # Never pool different questions or count weak reactions as votes.
+          rules={
+              "author": (
+                  r"nta|not the asshole|(?:sen )?haklisin|haksiz degilsin|senin sucun degil",
+                  r"yta|you are the asshole|(?:sen )?haksizsin|hakli degilsin|senin hatan"),
+              "bill": (
+                  r"(?:hesabi )?(?:erkek|adam|beyefendi|erkek tarafi)(?: hesabi)? (?:oder|odesin|odemeli|odemelidir)|(?:erkek|adam|beyefendi)",
+                  r"(?:hesap )?(?:yari yariya|alman usulu|ortak odenmeli|bolusulmeli|ikiye bolunmeli)|herkes (?:kendi hesabini|kendi payini|yedigini) (?:oder|odesin|odemeli)|50 50"),
+              "pair": (r"(?:kadin|kiz|hanimefendi) hakli",r"(?:erkek|adam|beyefendi) hakli")
+          }
+          def classify(raw,axis):
+              s=normalize(raw)
+              if re.search(r'[?？"“”]|😂|🤣|🙃|/s\b',raw) or re.search(
+                  r"\b(ama|fakat|ancak|lakin|eger|ise|ikisi|bazen|degilim|diyen|diyor|but|if|esh|nah|info)\b",s):
+                  return 0
+              s=re.sub(r"^(?:(?:bence|kesinlikle|tabii ki|tabiki|net|sonuna kadar|yuzde yuz|100|kesin|her zaman|obviously|definitely) )+","",s)
+              if axis=="author" and re.match(r"^(nta|yta)\b",s):
+                  return 0 if re.search(r"\b(nta|yta|not|unless)\b",s[3:]) else (1 if s.startswith("nta") else -1)
+              s=re.sub(r" (?:bence|kesinlikle|net|tabii ki|nokta|her zaman)$","",s)
+              return int(bool(re.fullmatch(rules[axis][0],s)))-int(bool(re.fullmatch(rules[axis][1],s)))
+          
+          def tally(comments,axis):
+              unique={}
+              for raw in comments:
+                  s=normalize(raw)
+                  if not s: continue
+                  vote=classify(raw,axis)
+                  unique[s]=vote if unique.get(s,vote)==vote else 0
+              v=list(unique.values())
+              return len(v),v.count(1),v.count(-1)
+          
+          def balanced(a,b):
+              return a+b>=15 and 2*(a+b)<=5*a<=3*(a+b)
+          
+          def survey(site,url,field,axis):
+              result=call(site,"comments",{field:url,"limit":20})
+              if result is None: return
+              comments=[next((r[k] for k in ("text","body","comment","content","textOriginal","textDisplay")
+                              if isinstance(r.get(k),str)), "") for r in rows(result)]
+              n,a,b=tally(comments,axis)
+              print("MONID_AXIS",url,axis,n,a,b,"balanced" if balanced(a,b) else "review")
           print("MONID_DATE",datetime.now(timezone.utc).date())
           smoke=os.environ.get("GITHUB_EVENT_NAME")=="push"
           total=0
-          for site in ("tiktok","youtube","reddit"):
+          for site in (("youtube",) if smoke else ("tiktok","youtube","reddit")):
               seen=set()
               sample=[]
-              queries = ("AITA family money","kim haklı") if site=="reddit" else ("kim haklı","hesabı kim ödemeli")
+              queries = ("AITA family money","kim haklı") if site=="reddit" else ("ilk buluşmada hesabı kim ödemeli","kadın mı haklı erkek mi haklı")
               for q in queries[:1 if smoke else 2]:
                   args=dict(query=q,limit=10)
                   if site=="tiktok": args.update(postedWithin="this-week",sortBy="most-liked")
@@ -114,12 +143,14 @@ jobs:
                       if not url or url in seen: continue
                       print("MONID_SOURCE",site,url)
                       seen.add(url)
-                      if count<2: sample.append(url)
+                      if count<2:
+                          axis="author" if site=="reddit" else ("bill" if q==queries[0] else "pair")
+                          sample.append((url,axis))
                       count+=1
                       if count>=4: break
               print("MONID_COUNT",site,len(seen))
               total+=len(seen)
               field="post" if site=="reddit" else "video"
-              for url in sample[:1 if smoke else 3]: survey(site,url,field)
+              for url,axis in sample[:1 if smoke else 3]: survey(site,url,field,axis)
           if not total: sys.exit("No validated links")
           print("MONID_DONE",total)
