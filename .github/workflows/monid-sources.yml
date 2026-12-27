@@ -12,7 +12,7 @@ jobs:
   sources:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 13
     steps:
       - name: Collect public source links only
         env:
@@ -118,17 +118,25 @@ jobs:
           def balanced(a,b):
               return a+b>=15 and 2*(a+b)<=5*a<=3*(a+b)
           
+          samples=[]
           def survey(site,url,field,axis):
               result=call(site,"comments",{field:url,"limit":20})
               if result is None: return
               comments=[next((r[k] for k in ("text","body","comment","content","textOriginal","textDisplay")
                               if isinstance(r.get(k),str)), "") for r in rows(result)]
-              n,a,b=tally(comments,axis)
+              grouped={}
+              for raw in comments:
+                  norm=normalize(raw)
+                  if norm:
+                      grouped.setdefault(norm,set()).add(raw.strip())
+              items=[(next(iter(v)),classify(next(iter(v)),"author" if axis=="yazar" else axis)) for v in grouped.values() if len(v)==1]
+              samples.append((url,axis,items))
+              n,a,b=tally(comments,"author" if axis=="yazar" else axis)
               print("MONID_AXIS",url,axis,n,a,b,"balanced" if balanced(a,b) else "review")
           print("MONID_DATE",datetime.now(timezone.utc).date())
           smoke=os.environ.get("GITHUB_EVENT_NAME")=="push"
           total=0
-          for site in (("youtube",) if smoke else ("tiktok","youtube","reddit")):
+          for site in (("youtube","tiktok","reddit") if smoke else ("tiktok","youtube","reddit")):
               seen=set()
               sample=[]
               queries = ("AITA family money","kim haklı") if site=="reddit" else ("ilk buluşmada hesabı kim ödemeli","kadın mı haklı erkek mi haklı")
@@ -144,7 +152,7 @@ jobs:
                       print("MONID_SOURCE",site,url)
                       seen.add(url)
                       if count<2:
-                          axis="author" if site=="reddit" else ("bill" if q==queries[0] else "pair")
+                          axis=("author" if q==queries[0] else "yazar") if site=="reddit" else ("bill" if q==queries[0] else "pair")
                           sample.append((url,axis))
                       count+=1
                       if count>=4: break
@@ -152,5 +160,87 @@ jobs:
               total+=len(seen)
               field="post" if site=="reddit" else "video"
               for url,axis in sample[:1 if smoke else 3]: survey(site,url,field,axis)
+          if not samples: sys.exit("No comment responses")
+          with open(os.path.join(os.environ["RUNNER_TEMP"],"monid-local.json"),"x") as fp:
+              json.dump(samples,fp)
           if not total: sys.exit("No validated links")
           print("MONID_DONE",total)
+      - name: Evaluate comments locally without credentials
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -eu
+          trap 'rm -f "$RUNNER_TEMP/monid-local.json"' EXIT
+          python3 -m venv "$RUNNER_TEMP/nli"
+          source "$RUNNER_TEMP/nli/bin/activate"
+          pip install --quiet --only-binary=:all: numpy==2.2.6 tokenizers==0.21.4 onnxruntime==1.22.1
+          python - <<'PY'
+          import json, os, re, tempfile, urllib.request, sys
+          from pathlib import Path
+          import numpy as np
+          import onnxruntime as ort
+          from tokenizers import Tokenizer
+          
+          path=Path(os.environ["RUNNER_TEMP"])/"monid-local.json"
+          samples=json.loads(path.read_text())
+          path.unlink()
+          base="https://huggingface.co/MoritzLaurer/mDeBERTa-v3-base-xnli-multilingual-nli-2mil7/resolve/b5113eb38ab63efdd7f280f8c144ea8b13f978ce/"
+          def get(name):
+              dest=os.path.join(folder,name.split("/")[-1])
+              urllib.request.urlretrieve(base+name,dest)
+              return dest
+          with tempfile.TemporaryDirectory() as folder:
+              cfg=json.loads(Path(get("config.json")).read_text())
+              labels={v.lower():int(k) for k,v in cfg["id2label"].items()}
+              tok=Tokenizer.from_file(get("tokenizer.json"))
+              tok.enable_padding(pad_id=cfg["pad_token_id"],pad_token="[PAD]")
+              opts=ort.SessionOptions()
+              opts.intra_op_num_threads=2
+              session=ort.InferenceSession(get("onnx/model_quantized.onnx"),opts,providers=["CPUExecutionProvider"])
+              session.disable_fallback()
+          axes={
+           "bill":("İlk buluşmada hesabı kim ödemeli?","Hesabı erkek ödemeli.","Hesabı iki kişi paylaşmalı."),
+           "pair":("Bu tartışmada kim haklı?","Kadın haklı.","Erkek haklı."),
+           "author":("Was the original poster wrong?","The person who wrote the post did nothing wrong.","The person who wrote the post was in the wrong."),
+           "yazar":("Bu olayda kim haklı?","Olayı anlatan kişi haklı.","Olayı anlatan kişi haksız.")}
+          def vote(x,y):
+              if max(x,y)<.83 or min(x,y)>.20: return 0
+              return 1 if x>y else -1
+          def score(axis,comments):
+              question,a,b=axes[axis]
+              pairs=[]
+              for s in comments:
+                  for h in (a,b):
+                      pairs.extend([(s,h),(question+" "+s,h)])
+              scores=[]
+              for i in range(0,len(pairs),12):
+                  enc=tok.encode_batch(pairs[i:i+12])
+                  arrays={k:np.asarray([getattr(e,attr) for e in enc],dtype=np.int64)
+                          for k,attr in (("input_ids","ids"),("attention_mask","attention_mask"),("token_type_ids","type_ids"))}
+                  output=session.run(None,{x.name:arrays[x.name] for x in session.get_inputs()})[0]
+                  probs=np.exp(output-output.max(axis=1,keepdims=True))
+                  scores.extend(probs[:,labels["entailment"]]/probs.sum(axis=1))
+              return [vote(x,y) if vote(x,y)==vote(u,v) else 0 for x,u,y,v in np.reshape(scores,(-1,4))]
+          def clean(raw):
+              if not 3<=len(raw)<=300 or re.search(r'https?://|@|\?|？|😂|🤣|🙃|["“”]|\b(?:ama|fakat|eğer|but|unless|if|ikisi de|davet eden|esh|nah)\b',raw,re.I):
+                  return False
+              return True
+          def decide(rule,model):
+              return 0 if rule*model<0 else rule or model
+          tests=[
+           ("Hesabı erkeğin ödemesi gerektiğini düşünüyorum.",1),
+           ("Bence masrafı iki kişi aralarında bölüşmeli.",-1),
+           ("Hesabı erkek ödemeli.",1),("Hesabı iki kişi paylaşmalı.",-1),
+           ("Bu videonun müziği çok güzel.",0),("Yemekler soğuktu.",0)]
+          pred=score("bill",[s for s,_ in tests])
+          print("MONID_CHECK correct abstained wrong",sum(v==w for v,(_,w) in zip(pred,tests)),pred.count(0),sum(v!=0 and v!=w for v,(_,w) in zip(pred,tests)))
+          if any(v and v!=w for v,(_,w) in zip(pred,tests)) or not {1,-1}<=set(pred):
+              sys.exit("Model check failed; use rule counts only")
+          for url,axis,items in samples:
+              eligible=[(s,r) for s,r in items if clean(s)]
+              votes=[decide(r,m) for (_,r),m in zip(eligible,score(axis,[s for s,_ in eligible]))]
+              a,b=votes.count(1),votes.count(-1)
+              status="balanced" if a+b>=15 and 2*(a+b)<=5*a<=3*(a+b) else "review"
+              print("MONID_CONTEXT",url,axis,len(items),a,b,status,"model_added",sum(r==0 and v!=0 for (_,r),v in zip(eligible,votes)))
+          print("MONID_CONTEXT_DONE",len(samples))
+          PY
