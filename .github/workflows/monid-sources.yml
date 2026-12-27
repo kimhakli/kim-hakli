@@ -80,25 +80,6 @@ jobs:
                   if re.fullmatch(r"/@[\w.]{1,32}/video/[0-9]{12,24}/?",u.path,re.ASCII):
                       return "https://www.tiktok.com"+u.path.rstrip("/")
           
-          def comment_field(site):
-              conn=http.client.HTTPSConnection("api.monid.ai",timeout=10)
-              try:
-                  conn.request("POST","/v1/inspect",json.dumps(dict(provider="sft",endpoint=f"/free/{site}/comments")),
-                               {"Authorization":"Bearer "+key,"Content-Type":"application/json"})
-                  resp=conn.getresponse()
-                  if resp.status!=200: return None
-                  obj=json.loads(resp.read(1000000))
-                  def fields(d):
-                      if isinstance(d,dict):
-                          if isinstance(d.get("properties"),dict): yield from d["properties"]
-                          for v in d.values(): yield from fields(v)
-                  names=set(fields(obj)) | set(re.findall(r'"(videoUrl|postUrl|videoId|postId|permalink)"',json.dumps(obj)))
-                  for name in ("postUrl","videoUrl","videoId","postId","permalink"):
-                      if name in names: return name
-              except Exception:
-                  pass
-              finally: conn.close()
-          
           def survey(site,url,field):
               ident=url.split("/comments/")[1].strip("/") if site=="reddit" else url.split("=")[-1].split("/")[-1]
               value=ident if field.lower().endswith("id") else url
@@ -116,12 +97,13 @@ jobs:
               print("MONID_SAMPLE",url,len(unique),a,b)
           
           print("MONID_DATE",datetime.now(timezone.utc).date())
+          smoke=os.environ.get("GITHUB_EVENT_NAME")=="push"
           total=0
           for site in ("tiktok","youtube","reddit"):
               seen=set()
               sample=[]
               queries = ("AITA family money","kim haklı") if site=="reddit" else ("kim haklı","hesabı kim ödemeli")
-              for q in queries:
+              for q in queries[:1 if smoke else 2]:
                   args=dict(query=q,limit=10)
                   if site=="tiktok": args.update(postedWithin="this-week",sortBy="most-liked")
                   out=call(site,"search",args)
@@ -137,9 +119,7 @@ jobs:
                       if count>=4: break
               print("MONID_COUNT",site,len(seen))
               total+=len(seen)
-              field=comment_field(site)
-              if not field:
-                  field="postUrl" if site=="reddit" else "videoUrl"
-              for url in sample[:3]: survey(site,url,field)
+              field="post" if site=="reddit" else "video"
+              for url in sample[:1 if smoke else 3]: survey(site,url,field)
           if not total: sys.exit("No validated links")
           print("MONID_DONE",total)
