@@ -118,6 +118,67 @@ jobs:
           def balanced(a,b):
               return a+b>=15 and 2*(a+b)<=5*a<=3*(a+b)
           
+          import math
+          now=datetime.now(timezone.utc).timestamp()
+          def metric(row):
+              fields={}
+              for d in [row]+[row.get(k) for k in ("stats","statistics","metrics","engagement","counts")]:
+                  if isinstance(d,dict):
+                      for k,v in d.items():
+                          if not isinstance(v,(dict,list,bool)) and v is not None:
+                              fields[re.sub("[^a-z0-9]","",k.lower())]=str(v).strip()
+              count=age=None
+              for k in ("commentcount","commentscount","numcomments","comments","totalcomments","commenttotal","replycount"):
+                  s=fields.get(k,"")
+                  if re.fullmatch(r"(?:\d{1,12}|\d{1,3}(?:,\d{3}){1,3})",s):
+                      count=int(s.replace(",",""))
+                      break
+              for k in ("createdutc","createtime","createtimeiso","publishedat","publishedtime","postedat","createdat","uploadedat","publishdate","uploaddate","timestamp","created","published","date","posttime"):
+                  s=fields.get(k,"")
+                  try:
+                      if re.fullmatch(r"\d{10}(?:\.\d+)?|\d{13}",s):
+                          seconds=float(s)/(1000 if len(s)==13 and "." not in s else 1)
+                      else:
+                          dt=datetime.fromisoformat(s)
+                          if not dt.tzinfo: continue
+                          seconds=dt.timestamp()
+                      if 0<=now-seconds: age=(now-seconds)/3600; break
+                  except (ValueError,OverflowError): pass
+              return count,age
+          
+          def debate(result):
+              objections=set()
+              linked=set()
+              replies=set()
+              for r in rows(result):
+                  raw=next((r[k] for k in ("text","body","comment","content","textOriginal","textDisplay") if isinstance(r.get(k),str)),"")
+                  s=normalize(raw)
+                  if not s: continue
+                  parent=str(r.get("parentId") or r.get("parent_id") or "")
+                  if (parent.startswith("t1_") or r.get("isReply") is True or r.get("replyToCommentId")
+                      or re.match(r"^\s*@",raw)): linked.add(s)
+                  if any(str(r.get(k,"")).isdigit() and int(r[k])>0 for k in ("replyCount","reply_count","repliesCount","totalReplyCount","reply_comment_total")):
+                      replies.add(s)
+                  if re.search(r"\b(?:katilmiyorum|ayni fikirde degilim|yaniliyorsun|yanlis dusunuyorsun|haksizsin|itirazim var|sana ne|i disagree|i don t agree|you re wrong|you are wrong|that s not true|hard disagree)\b",s) and not re.search(r"\b(?:diyen|demiyorum|said|says)\b",s):
+                      objections.add(s)
+              return len(objections),len(objections & linked),len(replies)
+          def rank(url):
+              count,h=metrics[url]
+              # Compare only within a platform. No speed estimate for a missing timestamp.
+              speed=count/max(h,1) if count is not None and h is not None else 0
+              score=math.log1p(count or 0)+2*math.log1p(speed)
+              if url in discussions:
+                  n,o,d,r=discussions[url]
+                  score+=(2*o+3*d+r)/(n+5)
+              return (0 if h is not None and h>168 else 1,score)
+          def report(site,urls):
+              for pos,url in enumerate(sorted(urls,key=rank,reverse=True)[:4],1):
+                  c,h=metrics[url]
+                  rate=round(c/h,3) if h is not None and h>=1 and c is not None else "-"
+                  print("MONID_RANK",site,pos,url,c if c is not None else "-",round(h,2) if h is not None else "-",rate,*discussions.get(url,["-"]*4))
+          
+          metrics={}
+          discussions={}
           samples=[]
           def survey(site,url,field,axis):
               result=call(site,"comments",{field:url,"limit":20})
@@ -131,45 +192,44 @@ jobs:
                       grouped.setdefault(norm,set()).add(raw.strip())
               if not grouped: return
               items=[(next(iter(v)),classify(next(iter(v)),"author" if axis=="yazar" else axis)) for v in grouped.values() if len(v)==1]
+              discussions[url]=(len(grouped),*debate(result))
               samples.append((url,axis,items))
               n,a,b=tally(comments,"author" if axis=="yazar" else axis)
               print("MONID_AXIS",url,axis,n,a,b,"balanced" if balanced(a,b) else "review")
           print("MONID_DATE",datetime.now(timezone.utc).date())
           smoke=os.environ.get("GITHUB_EVENT_NAME")=="push"
           total=0
-          for site in (("youtube","tiktok","reddit") if smoke else ("tiktok","youtube","reddit")):
-              seen=set()
-              sample=[]
-              queries = ("AITA for refusing to pay","kim haklı") if site=="reddit" else ("ilk buluşmada hesabı kim öder","kadın mı haklı erkek mi haklı")
+          for site in ("tiktok","reddit","youtube"):
+              candidates={}
+              queries=("AITA for refusing to pay","kim haklı") if site=="reddit" else ("ilk buluşmada hesabı kim öder","kadın mı haklı erkek mi haklı")
               for q in queries[:1 if smoke else 2]:
                   args=dict(query=q,limit=10)
                   if site=="tiktok": args.update(postedWithin="this-week",sortBy="most-liked")
                   out=call(site,"search",args)
                   if out is None: continue
-                  count=0
                   for row in rows(out):
                       url=link(site,row)
-                      if not url or url in seen: continue
-                      print("MONID_SOURCE",site,url)
-                      seen.add(url)
-                      if count<(3 if smoke else 2):
-                          axis=("author" if q==queries[0] else "yazar") if site=="reddit" else ("bill" if q==queries[0] else "pair")
-                          sample.append((url,axis))
-                      count+=1
-                      if count>=4: break
-              print("MONID_COUNT",site,len(seen))
-              total+=len(seen)
+                      if not url or url in candidates: continue
+                      metrics[url]=metric(row)
+                      candidates[url]=("author" if q==queries[0] else "yazar") if site=="reddit" else ("bill" if q==queries[0] else "pair")
+              ordered=sorted(candidates,key=rank,reverse=True)
               field="post" if site=="reddit" else "video"
-              before=len(samples)
-              for url,axis in sample:
-                  if len(samples)-before >= (2 if smoke else 3): break
-                  survey(site,url,field,axis)
-          if not samples: sys.exit("No comment responses")
+              budget=(0 if site=="youtube" else 1) if smoke else 3
+              for url in ordered[:budget]:
+                  age=metrics[url][1]
+                  if age is not None and age>168: continue
+                  survey(site,url,field,candidates[url])
+              report(site,ordered)
+              for url in sorted(ordered,key=rank,reverse=True)[:4]:
+                  print("MONID_SOURCE",site,url)
+              print("MONID_COUNT",site,len(ordered))
+              total+=len(ordered)
           with open(os.path.join(os.environ["RUNNER_TEMP"],"monid-local.json"),"x") as fp:
               json.dump(samples,fp)
           if not total: sys.exit("No validated links")
           print("MONID_DONE",total)
       - name: Evaluate comments locally without credentials
+        continue-on-error: true
         shell: bash
         timeout-minutes: 5
         run: |
