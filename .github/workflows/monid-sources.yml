@@ -38,7 +38,8 @@ jobs:
                       sys.exit(f"Stopped HTTP {resp.status}")
                   data = json.loads(resp.read(6000000))
                   if resp.status != 200 or data.get("status") != "COMPLETED":
-                      print(site, action, "failed HTTP", resp.status)
+                      print(site, action, "failed HTTP", resp.status,
+                            sorted(set(re.findall(r"\b(?:videoId|videoUrl|postUrl|postId|id|limit|url|permalink|video_id|post_id|video|post|sortBy|sort|link|MAX_COST_EXCEEDED)\b",json.dumps(data)))))
                       return None
                   if (data.get("cost") or {}).get("value",0) != 0:
                       sys.exit("Unexpected cost")
@@ -91,8 +92,8 @@ jobs:
                       if isinstance(d,dict):
                           if isinstance(d.get("properties"),dict): yield from d["properties"]
                           for v in d.values(): yield from fields(v)
-                  names=set(fields(obj))
-                  for name in ("url","postUrl","videoUrl","videoId","postId","permalink","id"):
+                  names=set(fields(obj)) | set(re.findall(r'"(videoUrl|postUrl|videoId|postId|permalink)"',json.dumps(obj)))
+                  for name in ("postUrl","videoUrl","videoId","postId","permalink"):
                       if name in names: return name
               except Exception:
                   pass
@@ -138,7 +139,7 @@ jobs:
               total+=len(seen)
               field=comment_field(site)
               if not field:
-                  field="url"
+                  field="postUrl" if site=="reddit" else "videoUrl"
               for url in sample[:3]: survey(site,url,field)
           if not total: sys.exit("No validated links")
           print("MONID_DONE",total)
