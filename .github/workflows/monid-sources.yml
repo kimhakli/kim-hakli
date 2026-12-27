@@ -140,7 +140,7 @@ jobs:
           for site in (("youtube","tiktok","reddit") if smoke else ("tiktok","youtube","reddit")):
               seen=set()
               sample=[]
-              queries = ("AITA family money","kim haklı") if site=="reddit" else ("ilk buluşmada hesabı kim ödemeli","kadın mı haklı erkek mi haklı")
+              queries = ("AITA for refusing to pay","kim haklı") if site=="reddit" else ("ilk buluşmada hesabı kim öder","kadın mı haklı erkek mi haklı")
               for q in queries[:1 if smoke else 2]:
                   args=dict(query=q,limit=10)
                   if site=="tiktok": args.update(postedWithin="this-week",sortBy="most-liked")
@@ -162,7 +162,7 @@ jobs:
               field="post" if site=="reddit" else "video"
               before=len(samples)
               for url,axis in sample:
-                  if len(samples)-before >= (1 if smoke else 3): break
+                  if len(samples)-before >= (2 if smoke else 3): break
                   survey(site,url,field,axis)
           if not samples: sys.exit("No comment responses")
           with open(os.path.join(os.environ["RUNNER_TEMP"],"monid-local.json"),"x") as fp:
@@ -231,7 +231,10 @@ jobs:
               def consistent(x,u,y,v):
                   strong=vote(x,y)
                   return strong if strong and strong*(u-v)>.25 else 0
-              return [consistent(*row) for row in np.reshape(scores,(-1,4))]
+              matrix=np.reshape(scores,(-1,4))
+              if not debug:
+                  print("MONID_DIAGNOSTIC",axis,"eligible",len(matrix),"strong",sum(bool(vote(x,y)) for x,u,y,v in matrix),"same_direction",sum(bool((x-y)*(u-v)>0 and abs(x-y)>.3 and abs(u-v)>.3) for x,u,y,v in matrix))
+              return [consistent(*row) for row in matrix]
           def clean(raw):
               if not 3<=len(raw)<=300 or re.search(r'https?://|@|\?|？|😂|🤣|🙃|["“”]|\b(?:ama|fakat|eğer|but|unless|if|ikisi de|davet eden|esh|nah)\b',raw,re.I):
                   return False
@@ -244,15 +247,16 @@ jobs:
            ("Hesabı erkek ödemeli.",1),("Hesabı iki kişi paylaşmalı.",-1),
            ("Bu videonun müziği çok güzel.",0),("Yemekler soğuktu.",0)]
           pred=score("bill",[s for s,_ in tests],True)
-          print("MONID_CHECK correct abstained wrong",sum(v==w for v,(_,w) in zip(pred,tests)),pred.count(0),sum(v!=0 and v!=w for v,(_,w) in zip(pred,tests)))
+          print("MONID_CHECK correct abstained wrong",sum(v==w for v,(_,w) in zip(pred,tests)),sum(v==0 and w!=0 for v,(_,w) in zip(pred,tests)),sum(v!=0 and v!=w for v,(_,w) in zip(pred,tests)))
           if any(v and v!=w for v,(_,w) in zip(pred,tests)) or not {1,-1}<=set(pred):
               print("::warning::Model check failed; use rule counts only")
               sys.exit(0)
           for url,axis,items in samples:
               eligible=[(s,r) for s,r in items if clean(s)]
-              votes=[decide(r,m) for (_,r),m in zip(eligible,score(axis,[s for s,_ in eligible]))]
+              predictions=score(axis,[s for s,_ in eligible])
+              votes=[decide(r,m) for (_,r),m in zip(eligible,predictions)]
               a,b=votes.count(1),votes.count(-1)
               status="balanced" if a+b>=15 and 2*(a+b)<=5*a<=3*(a+b) else "review"
-              print("MONID_CONTEXT",url,axis,len(items),a,b,status,"model_added",sum(r==0 and v!=0 for (_,r),v in zip(eligible,votes)))
+              print("MONID_CONTEXT",url,axis,len(items),a,b,status,"eligible",len(eligible),"model_added",sum(r==0 and v!=0 for (_,r),v in zip(eligible,votes)))
           print("MONID_CONTEXT_DONE",len(samples))
           PY
