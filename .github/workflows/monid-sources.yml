@@ -79,10 +79,46 @@ jobs:
                   if re.fullmatch(r"/@[\w.]{1,32}/video/[0-9]{12,24}/?",u.path,re.ASCII):
                       return "https://www.tiktok.com"+u.path.rstrip("/")
           
+          def comment_field(site):
+              conn=http.client.HTTPSConnection("api.monid.ai",timeout=10)
+              try:
+                  conn.request("POST","/v1/inspect",json.dumps(dict(provider="sft",endpoint=f"/free/{site}/comments")),
+                               {"Authorization":"Bearer "+key,"Content-Type":"application/json"})
+                  resp=conn.getresponse()
+                  if resp.status!=200: return None
+                  obj=json.loads(resp.read(1000000))
+                  def fields(d):
+                      if isinstance(d,dict):
+                          if isinstance(d.get("properties"),dict): yield from d["properties"]
+                          for v in d.values(): yield from fields(v)
+                  names=set(fields(obj))
+                  for name in ("url","postUrl","videoUrl","videoId","postId","permalink","id"):
+                      if name in names: return name
+              except Exception:
+                  pass
+              finally: conn.close()
+          
+          def survey(site,url,field):
+              ident=url.split("/comments/")[1].strip("/") if site=="reddit" else url.split("=")[-1].split("/")[-1]
+              value=ident if field.lower().endswith("id") else url
+              result=call(site,"comments",{field:value,"limit":20})
+              if result is None: return
+              unique=set()
+              a=b=0
+              for r in rows(result):
+                  s=next((r[k] for k in ("text","body","comment","content","textOriginal","textDisplay") if isinstance(r.get(k),str)), "")
+                  s=" ".join(s.casefold().replace("i\u0307","i").split())
+                  if not s or s in unique: continue
+                  unique.add(s)
+                  if re.match(r"^(?:nta\b|sen haklısın\b|haklısın\b|haksız değilsin\b)",s): a+=1
+                  elif re.match(r"^(?:yta\b|sen haksızsın\b|haksızsın\b|haklı değilsin\b)",s): b+=1
+              print("MONID_SAMPLE",url,len(unique),a,b)
+          
           print("MONID_DATE",datetime.now(timezone.utc).date())
           total=0
           for site in ("tiktok","youtube","reddit"):
               seen=set()
+              sample=[]
               queries = ("AITA family money","kim haklı") if site=="reddit" else ("kim haklı","hesabı kim ödemeli")
               for q in queries:
                   args=dict(query=q,limit=10)
@@ -95,9 +131,15 @@ jobs:
                       if not url or url in seen: continue
                       print("MONID_SOURCE",site,url)
                       seen.add(url)
+                      if count<2: sample.append(url)
                       count+=1
                       if count>=4: break
               print("MONID_COUNT",site,len(seen))
               total+=len(seen)
+              field=comment_field(site)
+              if not field:
+                  print("MONID_SCHEMA_UNKNOWN",site)
+              else:
+                  for url in sample[:3]: survey(site,url,field)
           if not total: sys.exit("No validated links")
           print("MONID_DONE",total)
