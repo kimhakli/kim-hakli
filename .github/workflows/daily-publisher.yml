@@ -8,7 +8,8 @@ on:
       - '.github/workflows/daily-publisher.yml'
   workflow_dispatch:
   schedule:
-    - cron: '17 6,9 * * *'
+    - cron: '17 9 * * *'
+    - cron: '17 15 * * *'
 permissions:
   contents: write
   pages: write
@@ -30,6 +31,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          REQUIRE_DAILY_RECEIPT: ${{ github.event_name == 'schedule' && github.event.schedule == '17 15 * * *' }}
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
@@ -44,7 +46,11 @@ jobs:
             fi
             python3 scripts/publish_daily.py
             if [ ! -f "$receipt" ]; then
-              echo "No current batch or receipt. Tests passed; no publication."
+              if [ "$REQUIRE_DAILY_RECEIPT" = "true" ]; then
+                echo "::error::Daily editorial delivery missing after final scheduled attempt ($day). No batch published; check automation inbox and DB gate."
+                exit 1
+              fi
+              echo "::warning::No current batch or receipt. Tests passed; awaiting editorial delivery."
               exit 0
             fi
             gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.source.branch + ":" + .source.path' | grep -Fx 'main:/'
