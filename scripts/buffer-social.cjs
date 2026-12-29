@@ -33,9 +33,14 @@ const openers={
 };
 const campaignLink=(c,source)=>publicLink(c.id)+'?utm_source='+source+'&utm_medium=organic_social&utm_campaign=launch';
 function xText(c){
- const tail='\n\nOyunu ver, sonucu gör → '+campaignLink(c,'x');
- const text=(openers[c.id]||c.title)+tail;
- if(Array.from(text.replace(/https?:\/\/\S+/g,'x'.repeat(23))).length>270)throw Error('X text too long');
+ const prompts=['Oyunu ver, sonucu gör.','Sen ne düşünürsün?','İkilemin tamamı:'];
+ const tail='\n\n'+prompts[c.id%prompts.length]+' '+campaignLink(c,'x');
+ const length=text=>Array.from(text.replace(/https?:\/\/\S+/g,'x'.repeat(23))).length;
+ const hook=openers[c.id]||c.title;
+ // Include both editorial choices if they fit; never truncate a choice or add a fabricated outcome.
+ const withChoices=hook+'\n\nA: '+c.a+'\nB: '+c.b+tail;
+ const text=!openers[c.id]&&length(withChoices)<=270?withChoices:hook+tail;
+ if(length(text)>270)throw Error('X text too long');
  return text;
 }
 function tiktokText(c){return (openers[c.id]||c.title)+'\n\nArkadaşına sormadan önce tahmin et. A mı der, B mi? 👀\n10 ikilemde kaçta kaç? kafadengi.app → Arkadaş #Kafadengi #İkilem\n'+campaignLink(c,'tiktok');}
@@ -48,11 +53,13 @@ function hasStory(posts,c,text){
 }
 function plan(rows,posts,service,now=Date.now()){
  if(!['x','tiktok'].includes(service))throw Error('Wrong service');
- const date=todayTR(now),rank=id=>PRIORITY.includes(id)?PRIORITY.indexOf(id):999;
+ const date=todayTR(now),recent=dayPlus(date,-6),rank=id=>PRIORITY.includes(id)?PRIORITY.indexOf(id):999;
+ // A recent, already-published editorial dilemma takes precedence over the evergreen list.
+ const fresh=c=>c.publishedAt>=recent?0:1;
  // Only editorial scenarios, not user submissions or unverified allegations.
  const pool=rows.filter(c=>c.publishedAt<=date&&['Kafadengi · Özgün senaryo','Gündem kaynağı · Örnek olay'].includes(c.sourceType))
  .filter(c=>service!=='tiktok'||eligible(c))
- .sort((a,b)=>rank(a.id)-rank(b.id)||b.publishedAt.localeCompare(a.publishedAt)||b.id-a.id);
+ .sort((a,b)=>fresh(a)-fresh(b)||(fresh(a)===0?b.publishedAt.localeCompare(a.publishedAt):rank(a.id)-rank(b.id))||b.publishedAt.localeCompare(a.publishedAt)||b.id-a.id);
  const capacity=Math.max(0,10-posts.filter(p=>ACTIVE.has(p.status)).length),planned=[];
  const available=pool.map(c=>({c,text:service==='x'?xText(c):tiktokText(c)})).filter(e=>!hasStory(posts,e.c,e.text));
  for(let n=0;n<7&&planned.length<capacity;n++){
