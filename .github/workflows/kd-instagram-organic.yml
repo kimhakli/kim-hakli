@@ -28,10 +28,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Verify free preinstalled media tools
+      - name: Ensure free bundled media tools
         run: |
-          command -v ffmpeg
-          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          if ! command -v ffmpeg >/dev/null || ! test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf; then
+            sudo apt-get update -qq && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          fi
       - name: Test actual Reel and carousel rendering (no secrets)
         run: node scripts/kd-instagram-organic.cjs --test
       - name: Reconcile and schedule Instagram only
