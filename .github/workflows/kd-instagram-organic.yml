@@ -1,0 +1,41 @@
+name: Kafadengi Instagram organic queue
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/kd-instagram-organic.yml','scripts/kd-instagram-organic.cjs']
+  schedule:
+    - cron: '35 8 * * 1,4'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: Preview or schedule eligible organic posts
+        default: preview
+        options: [preview, schedule]
+permissions:
+  contents: read
+concurrency:
+  group: kafadengi-instagram-organic
+  cancel-in-progress: false
+jobs:
+  test-and-queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify free preinstalled media tools
+        run: |
+          command -v ffmpeg
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+      - name: Test actual Reel and carousel rendering (no secrets)
+        run: node scripts/kd-instagram-organic.cjs --test
+      - name: Reconcile and schedule Instagram only
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'schedule' }}
+        run: node scripts/kd-instagram-organic.cjs
